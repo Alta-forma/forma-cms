@@ -14,6 +14,13 @@ if ($do === 'apply') {
     $result = Updater::apply();
 } elseif ($do === 'rollback') {
     $result = Updater::rollback();
+} elseif ($do === 'reset_identity') {
+    if (class_exists('SiteIdentity')) {
+        SiteIdentity::reset();
+        $result = ['ok' => true, 'message' => 'Site identity reset to match current environment.'];
+    } else {
+        $result = ['ok' => false, 'message' => 'SiteIdentity class not available.'];
+    }
 }
 
 if (is_array($result)) {

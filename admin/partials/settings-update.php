@@ -5,8 +5,10 @@ $st = Updater::status($refresh);
 $pre = $st['preflight'];
 $latest = $st['latest'];
 $last = $st['last'];
+$identity = $st['identity'] ?? ['ok' => true, 'status' => 'ok'];
+$canUpdate = $pre['ok'] && $identity['ok'];
 $csrf = Auth::csrf();
-$glow = !$pre['ok']
+$glow = !$pre['ok'] || !$identity['ok']
     ? 'card-glow-fail'
     : ($st['update_available'] ? 'card-glow-warn' : 'card-glow-pass');
 $lastFailed = is_array($last) && empty($last['ok']);
@@ -42,7 +44,7 @@ fx_settings_scroll_open();
                 hx-swap="innerHTML">
             <i class="fas fa-sync-alt"></i> Check for updates
         </button>
-        <?php if ($st['update_available'] && $pre['ok']): ?>
+        <?php if ($st['update_available'] && $canUpdate): ?>
         <button type="button" class="standard-btn"
                 hx-post="actions/cms-update.php"
                 hx-vals='{"do":"apply","csrf_token":"<?php echo h($csrf); ?>"}'
@@ -51,7 +53,7 @@ fx_settings_scroll_open();
                 hx-confirm="Update Forma core to <?php echo h($latest['tag']); ?>?
 
 This replaces the CMS only. Pages, posts, uploads, and settings are not touched.
-A backup of Forma core is saved first, so you can undo if something looks wrong.
+A backup of forma.db and Forma core is saved first, so you can undo if something looks wrong.
 
 Continue?">
             <i class="fas fa-cloud-download-alt"></i> Update Forma core
@@ -103,6 +105,35 @@ Continue?">
         <?php endforeach; ?>
     </ul>
     <?php endif; ?>
+</div>
+<?php endif; ?>
+
+<?php if (!$identity['ok']): ?>
+<div class="settings-card card-glow-fail">
+    <h3><i class="fas fa-fingerprint"></i> Site identity mismatch</h3>
+    <p class="card-sub">
+        This install may be running another site's code, or the domain/paths changed since Forma was installed.
+        Updates are blocked until the identity is verified or reset.
+    </p>
+    <?php if (!empty($identity['problems'])): ?>
+    <ul class="about-list">
+        <?php foreach ($identity['problems'] as $p): ?>
+            <li><?php echo h($p['detail'] ?? ($p['field'] . ' mismatch')); ?></li>
+        <?php endforeach; ?>
+    </ul>
+    <?php endif; ?>
+    <div class="card-actions">
+        <button type="button" class="standard-btn"
+                hx-post="actions/cms-update.php"
+                hx-vals='{"do":"reset_identity","csrf_token":"<?php echo h($csrf); ?>"}'
+                hx-target="#settings-panel"
+                hx-swap="innerHTML"
+                hx-confirm="Reset site identity fingerprint to match the current domain/paths?
+
+Only do this if you're sure this is the correct install.">
+            <i class="fas fa-fingerprint"></i> Reset site identity
+        </button>
+    </div>
 </div>
 <?php endif; ?>
 

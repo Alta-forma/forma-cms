@@ -2,7 +2,7 @@
 /**
  * Forma – Version
  */
-define('FORMA_VERSION', '0.6.5');
+define('FORMA_VERSION', '0.6.6');
 define('FORMA_VERSION_DATE', '2026-12-17');
 define('FORMA_PRODUCT', 'Forma');
 define('FORMA_DEV_MODE', false);
