@@ -568,6 +568,9 @@ class HostingCheck {
                 'cta'   => 'Change password',
             ];
         }
+        if (class_exists('SiteIdentity')) {
+            $alerts = array_merge($alerts, SiteIdentity::adminAlerts());
+        }
         try {
             $checks = self::run(Database::get(), false);
         } catch (Throwable $e) {

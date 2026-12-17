@@ -623,6 +623,68 @@ try {
         }
     }
 
+    // Update management (requires settings:write scope)
+    if ($rel === '/update/status' && $method === 'GET') {
+        Agent::requireScope($token, 'settings:write');
+        $refresh = !empty($_GET['refresh']) || !empty($body['refresh']);
+        Agent::audit($token, 'update.status', $rel);
+        Agent::json(Updater::status($refresh));
+    }
+
+    if ($rel === '/update/check' && ($method === 'GET' || $method === 'POST')) {
+        Agent::requireScope($token, 'settings:write');
+        Agent::audit($token, 'update.check', $rel);
+        $latest = Updater::latest(true);
+        $status = Updater::status(false);
+        Agent::json([
+            'installed' => $status['installed'],
+            'latest' => $latest,
+            'update_available' => $status['update_available'],
+            'can_update' => $status['can_update'],
+            'identity' => $status['identity'],
+            'preflight' => $status['preflight'],
+        ]);
+    }
+
+    if ($rel === '/update/apply' && $method === 'POST') {
+        Agent::requireScope($token, 'settings:write');
+        // Verify identity before applying
+        if (class_exists('SiteIdentity') && !SiteIdentity::isValid()) {
+            $identity = SiteIdentity::verify();
+            Agent::fail(403, 'Site identity mismatch — refusing to update. ' . implode('; ', $identity['mismatches']));
+        }
+        Agent::audit($token, 'update.apply', $rel);
+        $result = Updater::apply();
+        if (!$result['ok']) {
+            Agent::fail(500, $result['message']);
+        }
+        Agent::json($result);
+    }
+
+    if ($rel === '/update/rollback' && $method === 'POST') {
+        Agent::requireScope($token, 'settings:write');
+        Agent::audit($token, 'update.rollback', $rel);
+        $backup = !empty($body['backup']) ? (string)$body['backup'] : null;
+        $result = Updater::rollback($backup);
+        if (!$result['ok']) {
+            Agent::fail(500, $result['message']);
+        }
+        Agent::json($result);
+    }
+
+    // Site identity management
+    if ($rel === '/identity' && $method === 'GET') {
+        Agent::requireScope($token, 'settings:write');
+        Agent::json(['identity' => SiteIdentity::status()]);
+    }
+
+    if ($rel === '/identity/reset' && $method === 'POST') {
+        Agent::requireScope($token, 'settings:write');
+        Agent::audit($token, 'identity.reset', $rel);
+        $identity = SiteIdentity::reset();
+        Agent::json(['success' => true, 'identity' => $identity]);
+    }
+
     Agent::fail(404, 'Not found: ' . $rel);
 } catch (PDOException $e) {
     // PDOException extends RuntimeException but carries SQL — never echo it.

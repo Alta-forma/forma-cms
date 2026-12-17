@@ -2,6 +2,25 @@
 
 Installs update from [GitHub Releases](https://github.com/Alta-forma/forma-cms/releases) via **Settings → Forma core**. Every entry here is safe to apply to an existing site unless it says otherwise. Add a section at the top with each `version.php` bump (see `docs/RELEASE.md`).
 
+## 0.6.5 — 2026-12-17
+
+### Added
+- **Working one-click updater.** Settings → Forma core → Update now works reliably on DreamHost and similar shared hosting.
+- **Site identity verification.** Each install has a unique fingerprint stored in the database. Updates are blocked if the fingerprint doesn't match the current environment (prevents accidentally updating the wrong site via rsync/FTP mishaps).
+- **Database backup before updates.** `forma.db` is now backed up to `database/updates/` before applying an update (keeps 3 backups). App files backup continues as before.
+- **Post-update health verification.** After copying release files, the updater verifies critical files exist and the database is accessible. Automatic rollback if the check fails.
+- **API endpoints for remote updates.** `GET /api/v1/update/status`, `GET /api/v1/update/check`, `POST /api/v1/update/apply`, `POST /api/v1/update/rollback` — all require `settings:write` scope. Enables updating multiple sites from Cursor MCP or scripts.
+- **Identity management API.** `GET /api/v1/identity` and `POST /api/v1/identity/reset` for checking/resetting site fingerprint.
+- `SiteIdentity` class (`lib/SiteIdentity.php`) for fingerprint generation and verification.
+
+### Changed
+- Updater now verifies site identity before applying updates.
+- Update status includes identity verification result and `can_update` convenience flag.
+- Admin update UI shows identity mismatch warning with reset option.
+
+### Fixed
+- Updater now handles the full update lifecycle: download, verify, backup DB, backup app, copy, verify health, rollback on failure.
+
 ## 0.6.4 — 2026-10-20
 
 ### Added

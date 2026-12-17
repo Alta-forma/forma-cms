@@ -5,8 +5,10 @@ $st = Updater::status($refresh);
 $pre = $st['preflight'];
 $latest = $st['latest'];
 $last = $st['last'];
+$identity = $st['identity'] ?? ['ok' => true];
+$canUpdate = $st['can_update'] ?? ($pre['ok'] && $identity['ok'] && $st['update_available']);
 $csrf = Auth::csrf();
-$glow = !$pre['ok']
+$glow = !$pre['ok'] || !$identity['ok']
     ? 'card-glow-fail'
     : ($st['update_available'] ? 'card-glow-warn' : 'card-glow-pass');
 $lastFailed = is_array($last) && empty($last['ok']);
@@ -21,7 +23,7 @@ fx_settings_scroll_open();
     <?php if (!empty($latest['ok'])): ?>
     <div class="kv-row"><span class="k">Latest</span><span class="v"><code><?php echo h($latest['version']); ?></code></span></div>
     <?php else: ?>
-    <div class="kv-row"><span class="k">Latest</span><span class="v"><span class="status-badge warn">couldn’t check</span> <?php echo h($latest['error'] ?: 'Try again in a moment'); ?></span></div>
+    <div class="kv-row"><span class="k">Latest</span><span class="v"><span class="status-badge warn">couldn't check</span> <?php echo h($latest['error'] ?: 'Try again in a moment'); ?></span></div>
     <?php endif; ?>
     <div class="kv-row">
         <span class="k">Status</span>
@@ -31,7 +33,7 @@ fx_settings_scroll_open();
             <?php elseif ($st['current']): ?>
                 <span class="status-badge ok"><i class="fas fa-check-circle"></i> Up to date</span>
             <?php else: ?>
-                <span class="status-badge off">Couldn’t compare</span>
+                <span class="status-badge off">Couldn't compare</span>
             <?php endif; ?>
         </span>
     </div>
@@ -42,7 +44,7 @@ fx_settings_scroll_open();
                 hx-swap="innerHTML">
             <i class="fas fa-sync-alt"></i> Check for updates
         </button>
-        <?php if ($st['update_available'] && $pre['ok']): ?>
+        <?php if ($canUpdate): ?>
         <button type="button" class="standard-btn"
                 hx-post="actions/cms-update.php"
                 hx-vals='{"do":"apply","csrf_token":"<?php echo h($csrf); ?>"}'
@@ -51,7 +53,7 @@ fx_settings_scroll_open();
                 hx-confirm="Update Forma core to <?php echo h($latest['tag']); ?>?
 
 This replaces the CMS only. Pages, posts, uploads, and settings are not touched.
-A backup of Forma core is saved first, so you can undo if something looks wrong.
+Backups of Forma core and the database are saved first, so you can undo if something looks wrong.
 
 Continue?">
             <i class="fas fa-cloud-download-alt"></i> Update Forma core
@@ -59,7 +61,7 @@ Continue?">
         <?php endif; ?>
     </div>
     <?php if (!$st['update_available'] && $st['current']): ?>
-        <p class="hint" style="margin:.85rem 0 0">You’re on the latest Forma core. Check again when you hear there’s a new release.</p>
+        <p class="hint" style="margin:.85rem 0 0">You're on the latest Forma core. Check again when you hear there's a new release.</p>
     <?php endif; ?>
 </div>
 
@@ -92,9 +94,38 @@ Continue?">
 </div>
 <?php endif; ?>
 
+<?php if (!$identity['ok']): ?>
+<div class="settings-card card-glow-fail">
+    <h3><i class="fas fa-exclamation-triangle"></i> Site identity mismatch</h3>
+    <p class="card-sub">This install may have been moved or duplicated. Updates are blocked until the identity is verified or reset.</p>
+    <?php if (!empty($identity['mismatches'])): ?>
+    <ul class="about-list">
+        <?php foreach ($identity['mismatches'] as $m): ?>
+            <li><?php echo h($m); ?></li>
+        <?php endforeach; ?>
+    </ul>
+    <?php endif; ?>
+    <div class="card-actions" style="margin-top:1rem">
+        <button type="button" class="standard-btn"
+                hx-post="actions/cms-update.php"
+                hx-vals='{"do":"reset_identity","csrf_token":"<?php echo h($csrf); ?>"}'
+                hx-target="#settings-panel"
+                hx-swap="innerHTML"
+                hx-confirm="Reset site identity to match the current environment?
+
+Only do this if you intentionally moved this site to a new location.
+If this is an accidental copy, do NOT reset — fix the original instead.
+
+Continue?">
+            <i class="fas fa-fingerprint"></i> Reset identity
+        </button>
+    </div>
+</div>
+<?php endif; ?>
+
 <?php if (!$pre['ok']): ?>
 <div class="settings-card card-glow-fail">
-    <h3><i class="fas fa-exclamation-circle"></i> Can’t update right now</h3>
+    <h3><i class="fas fa-exclamation-circle"></i> Can't update right now</h3>
     <p class="card-sub"><?php echo h($pre['message']); ?></p>
     <?php if (!empty($pre['checks'])): ?>
     <ul class="about-list">
@@ -108,7 +139,7 @@ Continue?">
 
 <?php if (!empty($latest['ok']) && trim((string)$latest['notes']) !== '' && $st['update_available']): ?>
 <div class="settings-card">
-    <h3><i class="fas fa-scroll"></i> What’s new</h3>
+    <h3><i class="fas fa-scroll"></i> What's new</h3>
     <pre style="white-space:pre-wrap;font-size:.85rem;max-height:16rem;overflow:auto"><?php echo h(trim((string)$latest['notes'])); ?></pre>
 </div>
 <?php endif; ?>
