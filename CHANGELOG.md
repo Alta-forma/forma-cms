@@ -12,8 +12,17 @@ Installs update from [GitHub Releases](https://github.com/Alta-forma/forma-cms/r
 - **robots.txt preserved.** Updates no longer overwrite existing `robots.txt` files. Sites with custom robots rules keep them. A placeholder is created only if no robots.txt exists.
 - **Redirect fragments preserved.** `.htaccess` redirect rules now include the `NE` (noescape) flag, so URL fragments (`#anchors`) in redirect destinations are preserved instead of being stripped.
 
+### Fixed
+- **Site URL in identity panel.** `SiteIdentity` now reads the site URL from `['url']` (the actual settings key), not `['site_url']`. Fixes "Site URL not set" showing for sites that have a URL configured.
+
 ### Docs
 - Updated `docs/RELEASE.md`: every version must have a **published** GitHub release, not just a tag. `Updater::latest()` only sees published releases.
+
+### Upgrade Note
+When updating from 0.6.6 to 0.6.7, the **old** updater code (from 0.6.6) runs, which does not honor `database/update-protect.txt`. Custom `robots.txt` and `index.php` files **will be overwritten** during this one update. To preserve them:
+1. Back up your custom files before clicking Update
+2. After updating to 0.6.7, restore them manually
+3. Create `database/update-protect.txt` to protect them in future updates
 
 ## 0.6.6 — 2026-12-17
 
