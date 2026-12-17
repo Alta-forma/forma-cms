@@ -96,13 +96,6 @@ if (!empty($_GET['partial']) || (($_SERVER['HTTP_HX_REQUEST'] ?? '') === 'true' 
     </header>
 
     <?php echo fx_admin_alerts_html(); ?>
-    <?php $fxId = SiteIdentity::check(); if ($fxId['status'] !== 'ok'): $fxBad = $fxId['status'] === 'mismatch'; ?>
-    <div id="fx-identity-banner" role="alert" style="margin:.75rem 1rem;padding:12px 16px;border-radius:8px;border:2px solid <?php echo $fxBad ? '#ef4444' : '#f59e0b'; ?>;background:<?php echo $fxBad ? '#7f1d1d' : '#78350f'; ?>;color:#fff">
-        <strong><?php echo $fxBad ? 'Wrong site: PHP is running a different Forma install than this address.' : 'Site identity warning'; ?></strong>
-        <div><?php echo htmlspecialchars($fxBad ? SiteIdentity::message() : implode(' ', array_column($fxId['warnings'], 'detail'))); ?></div>
-        <div style="margin-top:6px"><a href="index.php?section=settings&amp;sub=server" style="color:#fff;text-decoration:underline">Open Settings → Server → Site identity</a></div>
-    </div>
-    <?php endif; ?>
 
     <div class="main-container" id="main">
         <?php

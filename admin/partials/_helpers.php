@@ -23,7 +23,16 @@ function fx_admin_alerts_html(bool $oob = false): string {
     }
     $n = count($alerts);
     $label = $n === 1 ? '1 issue' : $n . ' issues';
-    $html = '<div id="fx-admin-alerts" class="fx-alert-chip"' . $attr . '>'
+    // Determine highest severity: fail > warn
+    $hasFail = false;
+    foreach ($alerts as $a) {
+        if (($a['level'] ?? 'fail') === 'fail') {
+            $hasFail = true;
+            break;
+        }
+    }
+    $chipLevel = $hasFail ? 'fail' : 'warn';
+    $html = '<div id="fx-admin-alerts" class="fx-alert-chip fx-alert-' . $chipLevel . '"' . $attr . '>'
         . '<button type="button" class="fx-alert-chip-btn" aria-expanded="false" aria-controls="fx-alert-chip-panel">'
         . '<i class="fas fa-shield-halved" aria-hidden="true"></i>'
         . '<span class="fx-alert-chip-count">' . (int)$n . '</span>'
@@ -34,8 +43,9 @@ function fx_admin_alerts_html(bool $oob = false): string {
     foreach ($alerts as $a) {
         $href = (string)($a['href'] ?? 'index.php?section=settings&sub=server');
         $cta = (string)($a['cta'] ?? 'Fix this');
+        $level = (string)($a['level'] ?? 'fail');
         $partial = $href . (str_contains($href, '?') ? '&' : '?') . 'partial=1';
-        $html .= '<div class="fx-admin-alert">'
+        $html .= '<div class="fx-admin-alert fx-admin-alert-' . h($level) . '">'
             . '<div class="fx-admin-alert-copy">'
             . '<strong>' . h((string)($a['title'] ?? '')) . '</strong>'
             . '<span>' . h((string)($a['detail'] ?? '')) . '</span>'

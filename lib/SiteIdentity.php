@@ -160,7 +160,7 @@ class SiteIdentity {
         $siteUrl = '';
         try {
             $stored = Database::get()->getSetting('identity');
-            $siteUrl = trim((string)(Database::get()->getSetting('site')['url'] ?? ''));
+            $siteUrl = trim((string)(Database::get()->getSetting('site')['site_url'] ?? ''));
         } catch (Throwable $e) {
         }
 
@@ -234,7 +234,7 @@ class SiteIdentity {
 
     private static function siteHost(): string {
         try {
-            $u = trim((string)(Database::get()->getSetting('site')['url'] ?? ''));
+            $u = trim((string)(Database::get()->getSetting('site')['site_url'] ?? ''));
         } catch (Throwable $e) {
             return '';
         }
