@@ -137,6 +137,18 @@ Only do this if you're sure this is the correct install.">
 </div>
 <?php endif; ?>
 
+<?php if (!empty($st['protected_files'])): ?>
+<div class="settings-card">
+    <h3><i class="fas fa-shield-alt"></i> Protected files</h3>
+    <p class="card-sub">These files are listed in <code>database/update-protect.txt</code> and will be skipped during updates.</p>
+    <ul class="about-list">
+        <?php foreach ($st['protected_files'] as $f): ?>
+            <li><code><?php echo h($f); ?></code></li>
+        <?php endforeach; ?>
+    </ul>
+</div>
+<?php endif; ?>
+
 <?php if (!empty($latest['ok']) && trim((string)$latest['notes']) !== '' && $st['update_available']): ?>
 <div class="settings-card">
     <h3><i class="fas fa-scroll"></i> What’s new</h3>

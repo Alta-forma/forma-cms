@@ -376,7 +376,8 @@ HTA;
         }
         // Escape regex metacharacters for RewriteRule's ERE pattern; typical slugs need none of this.
         $pattern = '^' . preg_quote($from, '/') . '/?$';
-        return "RewriteRule {$pattern} {$to} [R={$status},L]";
+        // NE = noescape: preserves URL fragments (#anchor) and special chars in destination
+        return "RewriteRule {$pattern} {$to} [R={$status},NE,L]";
     }
 
     /**
