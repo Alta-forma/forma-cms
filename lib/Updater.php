@@ -20,7 +20,7 @@ class Updater {
     public const KEEP_BACKUPS = 5;
     public const KEEP_DB_BACKUPS = 3;
 
-    /** Root-level files replaced on update. */
+    /** Root-level files replaced on update. robots.txt excluded: sites may have custom ones. */
     public static function rootFiles(): array {
         return [
             'index.php',
@@ -31,7 +31,7 @@ class Updater {
             'README.md',
             'LICENSE',
             '.gitignore',
-            'robots.txt',
+            // robots.txt excluded — sites may have custom ones; Htaccess::ensureRobotsPlaceholder() creates one only if missing
             'forma-logo.svg',
             'forma-icon.png',
             'forma-social.png',
@@ -57,7 +57,7 @@ class Updater {
 
     /** Never overwrite, even if present in the release zip. */
     public static function neverTouch(): array {
-        return [
+        return array_merge([
             'database/',
             'uploads/',
             'feeds/',
@@ -68,7 +68,33 @@ class Updater {
             'lib/LicenseHMACSecret.hex',
             'tools/watch-sites.txt',
             'mcp/node_modules/',
-        ];
+        ], self::protectedFiles());
+    }
+
+    /**
+     * Per-site protected files list. Paths listed in database/update-protect.txt are
+     * skipped during updates. One path per line, relative to web root. Comments (#) and
+     * blank lines are ignored. Example: "index.php" to protect a custom index.php.
+     * @return list<string>
+     */
+    public static function protectedFiles(): array {
+        $path = dirname(DB_FILE) . '/update-protect.txt';
+        if (!is_file($path)) {
+            return [];
+        }
+        $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if ($lines === false) {
+            return [];
+        }
+        $protected = [];
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if ($line === '' || str_starts_with($line, '#')) {
+                continue;
+            }
+            $protected[] = ltrim($line, '/');
+        }
+        return $protected;
     }
 
     public static function dir(): string {
@@ -245,6 +271,7 @@ class Updater {
             'db_backups'       => self::listDbBackups(),
             'last'             => self::readLog(),
             'never_touch'      => self::neverTouch(),
+            'protected_files'  => self::protectedFiles(),
         ];
     }
 
@@ -253,6 +280,7 @@ class Updater {
      * @return array{ok:bool,message:string,from:string,to:string,backup:?string,db_backup:?string,log:list<string>}
      */
     public static function apply(): array {
+        self::$skippedProtected = [];
         $log = [];
         $from = self::installedVersion();
         $pre = self::preflight();
@@ -370,6 +398,11 @@ class Updater {
             }
             $log[] = 'Health check passed';
 
+            $skipped = self::$skippedProtected;
+            if ($skipped) {
+                $log[] = 'Protected files skipped: ' . implode(', ', $skipped);
+            }
+
             $result = [
                 'ok'        => true,
                 'message'   => 'Updated Forma core ' . $from . ' → ' . $to . '. Pages, posts, and uploads were not touched.',
@@ -378,6 +411,7 @@ class Updater {
                 'backup'    => $backup,
                 'db_backup' => $dbBackup,
                 'log'       => $log,
+                'skipped'   => $skipped,
                 'at'        => date('c'),
             ];
             self::writeLog($result);
@@ -750,6 +784,14 @@ class Updater {
         }
     }
 
+    /** @var list<string> Files skipped during the last update due to protected-files list */
+    private static array $skippedProtected = [];
+
+    /** @return list<string> Files skipped during the last update due to protected-files list */
+    public static function lastSkippedProtected(): array {
+        return self::$skippedProtected;
+    }
+
     private static function isDenied(string $rel): bool {
         $rel = ltrim(str_replace('\\', '/', $rel), '/');
         $parts = explode('/', $rel);
@@ -771,6 +813,15 @@ class Updater {
         }
         if (str_ends_with($base, '.db') || str_ends_with($base, '.db-wal') || str_ends_with($base, '.db-shm')) {
             return true;
+        }
+        // Check per-site protected files list
+        foreach (self::protectedFiles() as $protected) {
+            if ($rel === $protected || str_starts_with($rel, rtrim($protected, '/') . '/')) {
+                if (!in_array($rel, self::$skippedProtected, true)) {
+                    self::$skippedProtected[] = $rel;
+                }
+                return true;
+            }
         }
         return false;
     }
