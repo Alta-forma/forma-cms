@@ -100,6 +100,13 @@ class SiteIdentity {
         return $id;
     }
 
+    /** Re-pin identity to current path. Use when the site was intentionally moved. */
+    public static function reset(): array {
+        self::$result = null;
+        $existing = self::stored();
+        return self::pin($existing);
+    }
+
     public static function check(bool $fresh = false): array {
         if (self::$result !== null && !$fresh) {
             return self::$result;
