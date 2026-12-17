@@ -28,3 +28,11 @@ require_once ROOT_DIR . '/lib/RedirectRepo.php';
 require_once ROOT_DIR . '/lib/Importer.php';
 require_once ROOT_DIR . '/lib/SitePackage.php';
 require_once ROOT_DIR . '/lib/Updater.php';
+require_once ROOT_DIR . '/lib/SiteIdentity.php';
+
+try {
+    SiteIdentity::sendHeaders();
+    SiteIdentity::logOnce();
+} catch (Throwable $e) {
+    error_log('Forma identity check failed: ' . $e->getMessage());
+}

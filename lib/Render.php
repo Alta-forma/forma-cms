@@ -200,7 +200,21 @@ class Render {
         self::$siteContextCache = null;
     }
 
+    /** Append the site identity marker so the static cache can be matched to the install that wrote it. */
+    public static function injectIdentityMarker(string $html): string {
+        if (!class_exists('SiteIdentity') || str_contains($html, '<!-- forma-site ')) {
+            return $html;
+        }
+        $marker = SiteIdentity::markerComment();
+        if ($marker === '') {
+            return $html;
+        }
+        $pos = strripos($html, '</body>');
+        return $pos === false ? $html . $marker : substr($html, 0, $pos) . $marker . substr($html, $pos);
+    }
+
     public static function injectGenerator(string $html): string {
+        $html = self::injectIdentityMarker($html);
         if (stripos($html, 'name="generator"') !== false) {
             return $html;
         }

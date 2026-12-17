@@ -2,6 +2,25 @@
 
 Installs update from [GitHub Releases](https://github.com/Alta-forma/forma-cms/releases) via **Settings → Forma core**. Every entry here is safe to apply to an existing site unless it says otherwise. Add a section at the top with each `version.php` bump (see `docs/RELEASE.md`).
 
+## 0.6.5 — 2026-12-17
+
+### Added
+- **Site identity safeguards.** Protects against silently running another site's code when PHP's `doc_root` or symlinked entry points redirect requests to a different Forma install. This addresses a real incident on DreamHost shared hosting (Dec 2026) where `doc_root` in `~/.php/<version>/phprc` caused one site to serve another site's Forma.
+- **Settings → Server → Site identity** panel: status (ok/warn/mismatch), running install path, requested path, `DOCUMENT_ROOT`, `doc_root` ini setting, `open_basedir`, PHP version history, site id, pinned path, cache identity, and alias management. Re-pin and acknowledge-PHP-change actions.
+- **X-Forma-Site response header** on every PHP response: site host, truncated site id, and status (ok/warn/mismatch). Never exposes filesystem paths.
+- **Mismatch protections:**
+  - `/up` returns 503 with `ok:false` and an `identity` block; side effects (stamp, home refresh, scheduled publish, self-heal, housekeeping) are skipped.
+  - Public PHP pages (pages, preview, search, SEO files, feeds) return 503 instead of the other site's content. Cached static pages are unaffected.
+  - Admin login shows a red "Wrong site" box and refuses sign-in. Logged-in admin requests return 503.
+  - API and MCP write operations return 409. Read-only MCP tools remain available for diagnosis.
+- **Cache identity marker** (`<!-- forma-site <id12> <host> -->`) injected before `</body>` in rendered HTML. Lands in the static cache so PHP/cache splits are detected.
+- **formax_site_health** MCP tool (remote and local) and `GET /api/v1/site-health` endpoint: returns full identity report.
+- **MCP warnings:** initialize instructions start with WARNING on mismatch; every tool result gains `_site_warning` on mismatch or warn.
+- **tools/watch-php.php** detects WRONG status for identity mismatches and cache/PHP splits.
+
+### Fixed
+- Existing installs auto-pin on first healthy `/up` request. Warnings for moved installs, PHP version changes, and latent `doc_root` settings require acknowledgment.
+
 ## 0.6.4 — 2026-10-20
 
 ### Added

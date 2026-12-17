@@ -83,6 +83,29 @@ if ($raw !== '') {
     }
 }
 
+    // GET /api/v1/site-health — which install is answering, and does it match this address?
+    if ($rel === '/site-health' && $method === 'GET') {
+        Agent::requireScope($token, 'content:read');
+        $rep = SiteIdentity::report();
+        Agent::audit($token, 'site-health', $rel);
+        Agent::json($rep, $rep['status'] === 'mismatch' ? 409 : 200);
+    }
+
+    // Writes while this address runs another site's install would edit that other site.
+    if (SiteIdentity::isMismatch() && !in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)
+        && !($rel === '/mcp' && in_array((string)($body['method'] ?? ''), ['initialize', 'ping', 'tools/list'], true))
+    ) {
+        $fxTool = (string)($body['params']['name'] ?? '');
+        $fxMcpRead = $rel === '/mcp' && ($body['method'] ?? '') === 'tools/call'
+            && !preg_match('/^formax_(update|delete|upload|save|import|flush|put_it_back|this_looks_good)/', $fxTool);
+        if ($fxMcpRead) {
+            // read-only MCP tools stay available so agents can diagnose
+        } else {
+            Agent::fail(409, 'Site identity mismatch: this address is served by a different Forma install ('
+                . SiteIdentity::installPath() . '). Writes are blocked. Call GET /api/v1/site-health.');
+        }
+    }
+
 try {
     // Stateless MCP Streamable HTTP for Claude/ChatGPT/Grok cloud connectors.
     if ($rel === '/mcp' && $method === 'POST') {

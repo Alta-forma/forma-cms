@@ -16,11 +16,17 @@ $lockoutWindow = 900;
 $error = null;
 $db = Database::get();
 
+$fxIdentity = SiteIdentity::check();
+$fxMismatch = $fxIdentity['status'] === 'mismatch';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
     $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
-    if (!Auth::verifyCsrf((string)($_POST['csrf_token'] ?? ''))) {
+    if ($fxMismatch) {
+        http_response_code(503);
+        $error = 'Sign-in is blocked: this address is serving a different Forma site.';
+    } elseif (!Auth::verifyCsrf((string)($_POST['csrf_token'] ?? ''))) {
         $error = 'This sign-in form expired. Please try again.';
     } else {
         $db->execute('DELETE FROM login_attempts WHERE attempted_at < ?', [time() - $lockoutWindow]);
@@ -63,6 +69,14 @@ $showProductSub = $siteTitle !== FORMA_PRODUCT;
 <body>
 <div class="login-container">
     <h1><?php echo htmlspecialchars($siteTitle); ?></h1>
+    <?php if ($fxMismatch): ?>
+        <div class="login-identity-warn" role="alert" style="background:#7f1d1d;color:#fff;border:2px solid #ef4444;border-radius:8px;padding:12px 14px;margin:0 0 1rem;text-align:left">
+            <strong>Wrong site: this admin belongs to <?php echo htmlspecialchars(forma_site_title()); ?>.</strong><br>
+            <?php echo htmlspecialchars(SiteIdentity::message()); ?>
+        </div>
+    <?php elseif ($fxIdentity['status'] === 'warn' && in_array('host_mismatch', array_column($fxIdentity['warnings'], 'code'), true)): ?>
+        <p class="login-default-warn">You opened this admin at <?php echo htmlspecialchars($fxIdentity['request_host']); ?>, but this site's URL is <?php echo htmlspecialchars($fxIdentity['site_url']); ?>. If that address isn't an alias of this site, stop and check.</p>
+    <?php endif; ?>
     <?php if ($showProductSub): ?>
         <p class="login-sub"><?php echo htmlspecialchars(FORMA_PRODUCT); ?></p>
     <?php endif; ?>

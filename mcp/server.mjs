@@ -64,7 +64,14 @@ async function api(method, path, body, { multipart } = {}) {
   } catch {
     data = { raw: text };
   }
-  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  const site = res.headers.get("x-forma-site") || "";
+  if (/status=(mismatch|warn)/.test(site) && data && typeof data === "object" && !Array.isArray(data)) {
+    data = { _site_warning: site, ...data };
+  }
+  // 409 from /site-health is a diagnosis, not a transport failure.
+  if (!res.ok && !(res.status === 409 && path === "/site-health")) {
+    throw new Error(data.error || `HTTP ${res.status}`);
+  }
   return data;
 }
 
@@ -402,6 +409,11 @@ const tools = [
     },
   },
   {
+    name: "formax_site_health",
+    description: "Which Forma install is answering: site URL, install path, PHP version, doc_root, DOCUMENT_ROOT, site id, and whether this address is really served by this install. Call it if anything looks like the wrong site.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
     name: "formax_health",
     description: "Filesystem sanity check — catches bad uploads / nested folders (lib/lib, admin/admin) after a manual FTP deploy",
     inputSchema: { type: "object", properties: {} },
@@ -522,6 +534,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       break;
     case "formax_delete_redirect":
       result = await api("DELETE", `/redirects/${encodeURIComponent(a.id)}`);
+      break;
+    case "formax_site_health":
+      result = await api("GET", "/site-health");
       break;
     case "formax_health":
       result = await api("GET", "/health");

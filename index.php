@@ -28,11 +28,27 @@ try {
         $path = '/';
     }
 
+    $fxIdentityMismatch = SiteIdentity::isMismatch();
+
     // Public heartbeat — always PHP, never cached. Monitors: /up dead + /fallback/php-ok.json 200 = FastCGI down.
     if ($path === '/up') {
         header('Content-Type: application/json; charset=UTF-8');
         header('Cache-Control: no-store');
+        if ($fxIdentityMismatch) {
+            http_response_code(503);
+            echo json_encode([
+                'ok'       => false,
+                'php'      => PHP_VERSION,
+                'product'  => defined('FORMA_PRODUCT') ? FORMA_PRODUCT : 'Forma',
+                'version'  => defined('FORMA_VERSION') ? FORMA_VERSION : '0',
+                'ts'       => time(),
+                'identity' => SiteIdentity::publicSummary(),
+                'fallback' => StaticFallback::status(),
+            ], JSON_UNESCAPED_SLASHES);
+            exit;
+        }
         http_response_code(200);
+        SiteIdentity::rememberHealthy();
         StaticFallback::writeStamp();
         StaticFallback::refreshHomeIfStale();
         // Scheduled posts/episodes whose publish time passed since the last run.
@@ -51,6 +67,7 @@ try {
             'version' => defined('FORMA_VERSION') ? FORMA_VERSION : '0',
             'ts'      => time(),
             'fallback'=> $st,
+            'identity'=> SiteIdentity::publicSummary(),
         ], JSON_UNESCAPED_SLASHES);
         exit;
     }
@@ -61,6 +78,16 @@ try {
         || str_starts_with($path, '/oauth/')
     ) {
         require ROOT_DIR . '/api/oauth/index.php';
+        exit;
+    }
+
+    if ($fxIdentityMismatch && !str_starts_with($path, '/admin') && !str_starts_with($path, '/api/')) {
+        http_response_code(503);
+        header('Content-Type: text/plain; charset=UTF-8');
+        header('Cache-Control: no-store');
+        header('Retry-After: 300');
+        header('X-Robots-Tag: noindex');
+        echo "Service misconfigured: this address is serving a different site's CMS install.\n";
         exit;
     }
 
