@@ -2,6 +2,23 @@
 
 Installs update from [GitHub Releases](https://github.com/Alta-forma/forma-cms/releases) via **Settings → Forma core**. Every entry here is safe to apply to an existing site unless it says otherwise. Add a section at the top with each `version.php` bump (see `docs/RELEASE.md`).
 
+## 0.6.6 — 2026-12-17
+
+### Added
+- **One-click updater safety enhancements.** Forma now backs up forma.db before applying an update (not just app files). Post-update health check verifies critical files and database access; automatic rollback on failure.
+- **Site identity verification in updater.** Updates are blocked when `SiteIdentity::check()` reports a mismatch, preventing accidental update of the wrong install.
+- **Database backup management.** `Updater::listDbBackups()` and automatic pruning (keeps last 3).
+- **Update API endpoints** (requires `settings:write` scope):
+  - `GET /api/v1/update/status` — full update status including identity, preflight, can_update
+  - `GET /api/v1/update/check` — lighter version check
+  - `POST /api/v1/update/apply` — apply latest release with safety checks
+  - `POST /api/v1/update/rollback` — restore previous release
+- **Admin UI identity mismatch card.** Shows fingerprint problems and a "Reset site identity" button in Settings → Forma core when updates are blocked by identity mismatch.
+- **Updated confirm dialog.** Now mentions both forma.db and app files are backed up before updating.
+
+### Fixed
+- Update button now checks both preflight and identity status before enabling.
+
 ## 0.6.5 — 2026-12-17
 
 ### Added
