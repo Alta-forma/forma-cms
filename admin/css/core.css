@@ -593,6 +593,51 @@ footer .button-group button {
     color: #fff !important;
     border-color: var(--error) !important;
 }
+/* Warning-level chip: amber instead of red */
+.fx-alert-chip.fx-alert-warn .fx-alert-chip-btn {
+    border-color: #f59e0b;
+    background: #78350f;
+}
+.fx-alert-chip.fx-alert-warn .fx-alert-chip-btn:hover,
+.fx-alert-chip.fx-alert-warn.is-open .fx-alert-chip-btn {
+    background: #92400e;
+}
+.fx-alert-chip.fx-alert-warn .fx-alert-chip-btn i {
+    color: #fcd34d;
+}
+.fx-alert-chip.fx-alert-warn .fx-alert-chip-count {
+    background: #f59e0b;
+}
+.fx-alert-chip.fx-alert-warn .fx-alert-chip-panel-inner {
+    border-color: #f59e0b;
+    background: #451a03;
+}
+.fx-alert-chip.fx-alert-warn .fx-admin-alert {
+    color: #fef3c7;
+    border-bottom-color: rgba(245, 158, 11, 0.35);
+}
+.fx-alert-chip.fx-alert-warn .fx-admin-alert-copy span {
+    color: #fde68a;
+}
+.fx-alert-chip.fx-alert-warn .fx-admin-alert-cta {
+    background: #f59e0b !important;
+    border-color: #f59e0b !important;
+    color: #000 !important;
+}
+/* Individual warning row inside a fail chip */
+.fx-admin-alert.fx-admin-alert-warn {
+    color: #fef3c7;
+    border-bottom-color: rgba(245, 158, 11, 0.35);
+    background: rgba(120, 53, 15, 0.4);
+}
+.fx-admin-alert.fx-admin-alert-warn .fx-admin-alert-copy span {
+    color: #fde68a;
+}
+.fx-admin-alert.fx-admin-alert-warn .fx-admin-alert-cta {
+    background: #f59e0b !important;
+    border-color: #f59e0b !important;
+    color: #000 !important;
+}
 
 /* ==========================================================================
    6. FORMS & FIELDS

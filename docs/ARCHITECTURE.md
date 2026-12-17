@@ -14,7 +14,8 @@ Apache .htaccess (lib/Htaccess.php generates it)
   ├─ /uploads/*                      → static, PHP execution denied by uploads/.htaccess
   └─ everything else                 → index.php
 index.php
-  ├─ /up                             heartbeat; also runs selfHeal(), publishScheduledIfDue(), housekeeping()
+  ├─ SiteIdentity::check()           X-Forma-Site header; logs mismatch; guards all routes
+  ├─ /up                             heartbeat; 503 on mismatch; also runs selfHeal(), publishScheduledIfDue(), housekeeping()
   ├─ /.well-known/oauth-*, /oauth/*  api/oauth/index.php  (AgentOAuth)
   ├─ redirects table                 RedirectRepo::match() → 301/302/307/308
   ├─ /api/v1/*                       api/v1/index.php     (Agent, AgentMcp, AgentOpenApi)
@@ -67,6 +68,7 @@ Error pages are regular rows (`_404`, `_403`, `_500`) rendered via `Render::send
 | `AgentOAuth` | OAuth 2.1 AS: discovery, DCR, PKCE, codes, rotating refresh tokens, 1h audience-bound access tokens (hashed into `api_tokens`), `prune()` |
 | `AgentOpenApi` | OpenAPI 3.0.3 document for ChatGPT Actions |
 | `AgentMcp` | Stateless Streamable-HTTP MCP at `/api/v1/mcp`; scope-filtered `tools/list`; Site-editor subset only |
+| `SiteIdentity` | Detects when PHP's `doc_root` or symlinked entry points cause requests to run a different site's Forma; `X-Forma-Site` header on every response; `/up` returns 503 on mismatch; admin/API blocks; cache identity marker; Settings → Server panel |
 | `License` | Podcast unlock: local HMAC verify (`FORMA_LICENSE_SECRET_FILE` → `lib/LicenseHMACSecret.hex`) or POST to forma-cms.me |
 | `SitePackage` | Export/import of the versioned site zip; `replaceContentFromSqlite()` swaps tables transactionally |
 | `Importer` | Legacy FormaLITE JSON / DB import |

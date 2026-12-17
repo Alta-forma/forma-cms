@@ -23,11 +23,14 @@ class AgentMcp {
             return null;
         }
         if ($method === 'initialize') {
+            $fxWarn = SiteIdentity::agentWarning();
             return self::result($id, [
                 'protocolVersion' => self::PROTOCOL_VERSION,
                 'capabilities' => ['tools' => ['listChanged' => false]],
                 'serverInfo' => ['name' => 'forma', 'version' => FORMA_VERSION],
-                'instructions' => 'Call formax_help first. Edits publish immediately. Forma automatically protects one last-known-good site before the first write. Never mark the site good unless the human explicitly says it looks right. When writing a page, post, or snippet, send the document as standard base64 in content_b64 or body_b64 and omit the raw field — host firewalls drop requests that contain HTML or JavaScript in the JSON (HTTP 418, before Forma can answer).',
+                'instructions' => ($fxWarn !== null && $fxWarn['status'] === 'mismatch'
+                    ? 'WARNING: ' . $fxWarn['message'] . ' '
+                    : '') . 'Call formax_help first. Edits publish immediately. Forma automatically protects one last-known-good site before the first write. Never mark the site good unless the human explicitly says it looks right. When writing a page, post, or snippet, send the document as standard base64 in content_b64 or body_b64 and omit the raw field — host firewalls drop requests that contain HTML or JavaScript in the JSON (HTTP 418, before Forma can answer).',
             ]);
         }
         if ($method === 'ping') {
@@ -41,6 +44,10 @@ class AgentMcp {
             $arguments = is_array($params['arguments'] ?? null) ? $params['arguments'] : [];
             try {
                 $value = self::callTool($token, $name, $arguments);
+                $warn = SiteIdentity::agentWarning();
+                if ($warn !== null && is_array($value)) {
+                    $value = ['_site_warning' => $warn] + $value;
+                }
                 return self::result($id, [
                     'content' => [[
                         'type' => 'text',
@@ -74,6 +81,7 @@ class AgentMcp {
         $tools = [
             self::tool('formax_help', 'Call first. Explains Forma, every capability, safety rules, SEO, and the one-point rollback workflow.', [], null, true),
             self::tool('formax_site', 'Read site identity, SEO summary, and public URLs before editing.', [], 'content:read', true),
+            self::tool('formax_site_health', 'Which Forma install is answering this connection: site URL, install path, PHP version, doc_root, DOCUMENT_ROOT, site id, and whether this address is really served by this install. Call it if anything looks like the wrong site.', [], 'content:read', true),
             self::tool('formax_get_site_settings', 'Read editable public site identity fields.', [], 'content:read', true),
             self::tool('formax_update_site_settings', 'Update public site identity fields. Canonical URL and security settings are unavailable.', [
                 'title' => ['type' => 'string'],
@@ -163,6 +171,7 @@ class AgentMcp {
     private static function dispatch(array $token, string $name, array $a): array {
         return match ($name) {
             'formax_help' => Agent::helpDocument($token),
+            'formax_site_health' => SiteIdentity::report(),
             'formax_site' => [
                 'product' => FORMA_PRODUCT,
                 'version' => FORMA_VERSION,

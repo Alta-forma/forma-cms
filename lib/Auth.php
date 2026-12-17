@@ -49,6 +49,13 @@ class Auth {
 
         $_SESSION['forma_last_activity'] = time();
 
+        if (class_exists('SiteIdentity') && SiteIdentity::isMismatch()) {
+            http_response_code(503);
+            header('Content-Type: text/plain; charset=UTF-8');
+            echo 'Blocked. ' . SiteIdentity::message();
+            exit;
+        }
+
         if (empty($_SESSION['forma_csrf'])) {
             $_SESSION['forma_csrf'] = bin2hex(random_bytes(32));
         }

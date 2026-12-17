@@ -558,6 +558,32 @@ class HostingCheck {
 
     private static function computeAdminAlerts(): array {
         $alerts = [];
+
+        // Site identity mismatch or warning — shown before default password
+        // since it's more critical (you might be editing the wrong site).
+        if (class_exists('SiteIdentity')) {
+            $id = SiteIdentity::check();
+            if ($id['status'] === 'mismatch') {
+                $alerts[] = [
+                    'id'    => 'site_identity_mismatch',
+                    'level' => 'fail',
+                    'title' => 'Wrong site: PHP is running a different Forma install',
+                    'detail'=> SiteIdentity::message(),
+                    'href'  => 'index.php?section=settings&sub=server',
+                    'cta'   => 'Open Server',
+                ];
+            } elseif ($id['status'] === 'warning' && !empty($id['warnings'])) {
+                $alerts[] = [
+                    'id'    => 'site_identity_warning',
+                    'level' => 'warn',
+                    'title' => 'Site identity warning',
+                    'detail'=> implode(' ', array_column($id['warnings'], 'detail')),
+                    'href'  => 'index.php?section=settings&sub=server',
+                    'cta'   => 'Open Server',
+                ];
+            }
+        }
+
         if (class_exists('Auth') && Auth::usesDefaultPassword()) {
             $alerts[] = [
                 'id'    => 'default_password',

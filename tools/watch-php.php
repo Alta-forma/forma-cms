@@ -47,7 +47,21 @@ foreach ($urls as $raw) {
     $phpDead = isPhpDead($up) || isPhpDead($home);
     $stampOk = $stamp['code'] === 200 && str_contains($stamp['body'], '"ok"');
 
+    $upJson = json_decode($up['body'], true);
+    if (is_array($upJson) && (($upJson['identity']['status'] ?? '') === 'mismatch' || $up['code'] === 503 && isset($upJson['identity']))) {
+        echo "WRONG {$base}  PHP is running another site's Forma (" . implode(',', (array)($upJson['identity']['problems'] ?? [])) . ")\n";
+        $fail++;
+        continue;
+    }
+
     if ($up['code'] === 200 && str_contains($up['body'], '"ok"')) {
+        // Static cache vs PHP: the home page Apache serves must name the same site as /up.
+        $split = cacheSplit($base, $home, is_array($upJson) ? $upJson : []);
+        if ($split !== '') {
+            echo "WRONG {$base}  {$split}\n";
+            $fail++;
+            continue;
+        }
         echo "OK   {$base}  PHP " . json_get($up['body'], 'php') . "\n";
         continue;
     }
@@ -98,4 +112,29 @@ function isPhpDead(array $res): bool {
 function json_get(string $json, string $key): string {
     $d = json_decode($json, true);
     return is_array($d) ? (string)($d[$key] ?? '') : '';
+}
+
+/** Returns a message when the cached home page and /up disagree about which site this is. */
+function cacheSplit(string $base, array $home, array $up): string {
+    if ($home['code'] !== 200) {
+        return '';
+    }
+    $upHost = strtolower((string)($up['identity']['site'] ?? ''));
+    $upId = (string)($up['identity']['id'] ?? '');
+    $cacheHost = '';
+    $cacheId = '';
+    if (preg_match('/<!-- forma-site ([0-9a-f]{0,12}) ([^\s>]*) -->/', $home['body'], $m)) {
+        $cacheId = $m[1];
+        $cacheHost = strtolower($m[2]);
+    } elseif (preg_match('/<link[^>]+rel=["\']canonical["\'][^>]*href=["\']([^"\']+)["\']/i', $home['body'], $m)) {
+        $cacheHost = strtolower((string)parse_url($m[1], PHP_URL_HOST));
+    }
+    $strip = static fn(string $h): string => str_starts_with($h, 'www.') ? substr($h, 4) : $h;
+    if ($cacheId !== '' && $upId !== '' && $cacheId !== $upId) {
+        return "static cache belongs to site id {$cacheId} ({$cacheHost}) but PHP /up answers as {$upId} ({$upHost})";
+    }
+    if ($cacheHost !== '' && $upHost !== '' && $strip($cacheHost) !== $strip($upHost)) {
+        return "static cache canonical is {$cacheHost} but PHP /up answers as {$upHost}";
+    }
+    return '';
 }

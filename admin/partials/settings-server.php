@@ -68,6 +68,47 @@ fx_settings_scroll_open();
     </div>
 </div>
 
+<?php
+$fxId = SiteIdentity::check(true);
+$fxIdGlow = $fxId['status'] === 'mismatch' ? 'card-glow-fail' : ($fxId['status'] === 'warn' ? 'card-glow-warn' : 'card-glow-pass');
+$fxAliases = (array)(Database::get()->getSetting('identity')['aliases'] ?? []);
+?>
+<div class="settings-card <?php echo $fxIdGlow; ?>" id="site-identity">
+    <h3><i class="fas fa-fingerprint"></i> Site identity</h3>
+    <p class="card-sub">Confirms this address is served by this Forma install, and that the static HTML cache belongs to the same site.</p>
+    <div class="kv-row"><span class="k">Status</span><span class="v"><span class="status-badge <?php echo $fxId['status'] === 'ok' ? 'ok' : ($fxId['status'] === 'warn' ? 'warn' : 'fail'); ?>"><?php echo h($fxId['status']); ?></span></span></div>
+    <?php foreach (array_merge($fxId['problems'], $fxId['warnings']) as $fxP): ?>
+        <div class="kv-row"><span class="k"><?php echo h($fxP['code']); ?></span><span class="v"><?php echo h($fxP['detail']); ?></span></div>
+    <?php endforeach; ?>
+    <div class="kv-row"><span class="k">Site URL</span><span class="v"><?php echo h($fxId['site_url'] ?: '(not set)'); ?></span></div>
+    <div class="kv-row"><span class="k">Requested host</span><span class="v"><?php echo h($fxId['request_host']); ?></span></div>
+    <div class="kv-row"><span class="k">Running install</span><span class="v"><code><?php echo h($fxId['running_path']); ?></code></span></div>
+    <div class="kv-row"><span class="k">Folder the web server asked for</span><span class="v"><code><?php echo h((string)($fxId['asked_path'] ?? '(unknown)')); ?></code></span></div>
+    <div class="kv-row"><span class="k">DOCUMENT_ROOT</span><span class="v"><code><?php echo h((string)$fxId['document_root']); ?></code></span></div>
+    <div class="kv-row"><span class="k">PHP doc_root (ini)</span><span class="v"><code><?php echo h($fxId['ini_doc_root'] !== '' ? $fxId['ini_doc_root'] : '(not set)'); ?></code></span></div>
+    <div class="kv-row"><span class="k">open_basedir</span><span class="v"><code><?php echo h($fxId['open_basedir'] !== '' ? $fxId['open_basedir'] : '(not set)'); ?></code></span></div>
+    <div class="kv-row"><span class="k">PHP version</span><span class="v"><?php echo h($fxId['php'] . ($fxId['last_php'] !== '' && $fxId['last_php'] !== $fxId['php'] ? ' (was ' . $fxId['last_php'] . ')' : '')); ?></span></div>
+    <div class="kv-row"><span class="k">Site id</span><span class="v"><code><?php echo h($fxId['uuid'] !== '' ? substr($fxId['uuid'], 0, 12) : '(not pinned yet)'); ?></code></span></div>
+    <div class="kv-row"><span class="k">Pinned path</span><span class="v"><code><?php echo h($fxId['pinned_path'] ?: '(not pinned yet)'); ?></code></span></div>
+    <div class="kv-row"><span class="k">Static cache identity</span><span class="v"><?php echo h($fxId['cache'] ? (($fxId['cache']['host'] ?: '?') . ' (' . $fxId['cache']['source'] . ')') : '(no cached home page)'); ?></span></div>
+    <form hx-post="actions/identity-save.php" hx-target="#fx-toast" hx-swap="outerHTML" style="margin-top:1rem">
+        <input type="hidden" name="csrf_token" value="<?php echo h(Auth::csrf()); ?>">
+        <div class="form-group">
+            <label>Other hostnames that serve this same site (aliases, staging), one per line</label>
+            <textarea name="aliases" rows="3" placeholder="staging.example.com"><?php echo h(implode("\n", $fxAliases)); ?></textarea>
+        </div>
+        <div class="card-actions">
+            <button type="submit" class="standard-btn"><i class="fas fa-save"></i> Save aliases</button>
+            <?php if (in_array('moved', array_column($fxId['warnings'], 'code'), true)): ?>
+            <button type="submit" name="repin" value="1" class="standard-btn"><i class="fas fa-thumbtack"></i> This move was intentional — pin current folder</button>
+            <?php endif; ?>
+            <?php if (in_array('php_changed', array_column($fxId['warnings'], 'code'), true)): ?>
+            <button type="submit" name="ack_php" value="1" class="standard-btn"><i class="fas fa-check"></i> Acknowledge PHP version change</button>
+            <?php endif; ?>
+        </div>
+    </form>
+</div>
+
 <div class="settings-card">
     <h3><i class="fas fa-server"></i> Environment</h3>
     <div class="kv-row"><span class="k">PHP</span><span class="v"><?php echo h(PHP_VERSION); ?></span></div>
