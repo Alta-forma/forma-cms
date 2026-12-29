@@ -289,8 +289,6 @@ class Database {
             'cloudflare_token'         => '',
             'custom_analytics_enabled' => false,
             'custom_analytics_snippet' => '',
-            // Update channel
-            'update_beta_channel'      => false,
         ],
     ];
 
@@ -314,7 +312,7 @@ class Database {
     }
 
     /** Bump when seedSystemContent()/DEFAULT_SETTINGS gain rows without a FORMA_SCHEMA_VERSION change. */
-    private const SEED_REVISION = 1;
+    private const SEED_REVISION = 2;
 
     private static function schemaStamp(): int {
         $schema = defined('FORMA_SCHEMA_VERSION') ? (int)FORMA_SCHEMA_VERSION : 1;

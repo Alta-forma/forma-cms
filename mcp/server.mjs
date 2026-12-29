@@ -436,7 +436,7 @@ const tools = [
 ];
 
 const server = new Server(
-  { name: "formax", version: "0.6.4" },
+  { name: "formax", version: "0.6.8" },
   { capabilities: { tools: {} } }
 );
 
