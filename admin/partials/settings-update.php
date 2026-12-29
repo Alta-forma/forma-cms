@@ -21,7 +21,7 @@ fx_settings_scroll_open();
     <p class="card-sub">This updates Forma itself — the editor and engine. It does not change your content.</p>
     <div class="kv-row"><span class="k">This site</span><span class="v"><code><?php echo h($st['installed']); ?></code><?php echo $st['installed_date'] !== '' ? ' · ' . h($st['installed_date']) : ''; ?></span></div>
     <?php if (!empty($latest['ok'])): ?>
-    <div class="kv-row"><span class="k">Latest</span><span class="v"><code><?php echo h($latest['version']); ?></code></span></div>
+    <div class="kv-row"><span class="k">Latest</span><span class="v"><code><?php echo h($latest['version']); ?></code><?php if (!empty($latest['prerelease'])): ?> <span class="status-badge warn">pre-release</span><?php endif; ?></span></div>
     <?php else: ?>
     <div class="kv-row"><span class="k">Latest</span><span class="v"><span class="status-badge warn">couldn’t check</span> <?php echo h($latest['error'] ?: 'Try again in a moment'); ?></span></div>
     <?php endif; ?>
@@ -63,6 +63,23 @@ Continue?">
     <?php if (!$st['update_available'] && $st['current']): ?>
         <p class="hint" style="margin:.85rem 0 0">You’re on the latest Forma core. Check again when you hear there’s a new release.</p>
     <?php endif; ?>
+</div>
+
+<?php
+$betaChannel = Updater::isBetaChannel();
+?>
+<div class="settings-card">
+    <h3><i class="fas fa-flask"></i> Update channel</h3>
+    <p class="card-sub">Stable is recommended. Beta receives test builds before they're published as a release.</p>
+    <form hx-post="actions/settings-save.php" hx-target="#settings-panel" hx-swap="innerHTML">
+        <input type="hidden" name="csrf_token" value="<?php echo h($csrf); ?>">
+        <input type="hidden" name="section" value="seo">
+        <input type="hidden" name="_redirect" value="update">
+        <?php echo fx_switch('update_beta_channel', $betaChannel, 'Beta channel', 'Receive pre-release builds for testing'); ?>
+        <div class="card-actions" style="border-top:none;padding-top:.5rem">
+            <button type="submit" class="standard-btn"><i class="small fas fa-save"></i> Save</button>
+        </div>
+    </form>
 </div>
 
 <?php if (!empty($st['backups'])): ?>

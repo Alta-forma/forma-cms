@@ -2,6 +2,16 @@
 
 Installs update from [GitHub Releases](https://github.com/Alta-forma/forma-cms/releases) via **Settings → Forma core**. Every entry here is safe to apply to an existing site unless it says otherwise. Add a section at the top with each `version.php` bump (see `docs/RELEASE.md`).
 
+## 0.6.8-beta.1 — 2026-12-29
+
+### Added
+- **Privacy-friendly visitor analytics.** Opt-in first-party tracking in Settings → SEO. No cookies, no IPs, no personal data stored. Records path, referrer domain, UTM parameters, and device type. Inline report shows pageviews, top pages, top sources, UTM campaigns, and sources for a specific page.
+- **Third-party analytics providers.** GA4, Plausible, Fathom, Umami, Cloudflare Web Analytics — each independently toggleable with just an ID. Plus a custom snippet field for GTM, Matomo, Clarity, etc. All scripts inject via the `[[seo]]` chip.
+- **Beta update channel.** Settings → Forma core now has an "Update channel" card. Enable beta channel to receive pre-release builds for testing before they're published as stable.
+
+### Changed
+- Analytics tables are created lazily on first use; no migration required for existing sites.
+
 ## 0.6.7 — 2026-12-17
 
 ### Added

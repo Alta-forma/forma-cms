@@ -289,6 +289,8 @@ class Database {
             'cloudflare_token'         => '',
             'custom_analytics_enabled' => false,
             'custom_analytics_snippet' => '',
+            // Update channel
+            'update_beta_channel'      => false,
         ],
     ];
 

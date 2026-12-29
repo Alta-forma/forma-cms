@@ -167,12 +167,22 @@ class Updater {
         ];
     }
 
+    /** Is beta channel enabled in settings? */
+    public static function isBetaChannel(): bool {
+        if (!class_exists('Database')) {
+            return false;
+        }
+        $seo = Database::get()->getSetting('seo');
+        return !empty($seo['update_beta_channel']);
+    }
+
     /**
-     * Latest GitHub release (cached).
+     * Latest GitHub release (cached). If beta channel is enabled, includes pre-releases.
      * @return array<string,mixed>
      */
     public static function latest(bool $refresh = false): array {
-        $cacheFile = self::dir() . '/latest.json';
+        $beta = self::isBetaChannel();
+        $cacheFile = self::dir() . '/latest' . ($beta ? '-beta' : '') . '.json';
         if (!$refresh && is_file($cacheFile)) {
             $cached = json_decode((string)file_get_contents($cacheFile), true);
             if (is_array($cached) && (time() - (int)($cached['fetched_at'] ?? 0)) < self::CACHE_TTL) {
@@ -181,11 +191,25 @@ class Updater {
         }
 
         try {
-            $raw = self::httpGet(
-                'https://api.github.com/repos/' . self::REPO . '/releases/latest',
-                ['Accept: application/vnd.github+json']
-            );
-            $json = json_decode($raw, true);
+            if ($beta) {
+                // Beta: fetch all releases (including pre-releases), pick newest
+                $raw = self::httpGet(
+                    'https://api.github.com/repos/' . self::REPO . '/releases?per_page=10',
+                    ['Accept: application/vnd.github+json']
+                );
+                $list = json_decode($raw, true);
+                if (!is_array($list) || empty($list)) {
+                    throw new RuntimeException('No releases found');
+                }
+                $json = $list[0]; // newest release (including pre-releases)
+            } else {
+                // Stable: only latest non-prerelease
+                $raw = self::httpGet(
+                    'https://api.github.com/repos/' . self::REPO . '/releases/latest',
+                    ['Accept: application/vnd.github+json']
+                );
+                $json = json_decode($raw, true);
+            }
             if (!is_array($json)) {
                 throw new RuntimeException('GitHub returned non-JSON');
             }
@@ -197,6 +221,7 @@ class Updater {
             if ($ver === '') {
                 throw new RuntimeException('Latest release has no version tag');
             }
+            $prerelease = !empty($json['prerelease']);
             $out = [
                 'ok'           => true,
                 'error'        => '',
@@ -208,6 +233,8 @@ class Updater {
                 'published_at' => (string)($json['published_at'] ?? ''),
                 'zip_url'      => 'https://github.com/' . self::REPO . '/archive/refs/tags/' . rawurlencode($tag) . '.zip',
                 'fetched_at'   => time(),
+                'prerelease'   => $prerelease,
+                'beta_channel' => $beta,
             ];
         } catch (Throwable $e) {
             $out = [
@@ -221,6 +248,8 @@ class Updater {
                 'published_at' => '',
                 'zip_url'      => '',
                 'fetched_at'   => time(),
+                'prerelease'   => false,
+                'beta_channel' => $beta,
             ];
         }
 
@@ -510,7 +539,8 @@ class Updater {
 
     public static function normalizeVersion(string $tag): string {
         $tag = trim($tag);
-        if (preg_match('/(\d+\.\d+\.\d+)/', $tag, $m)) {
+        // Preserve pre-release suffixes like -beta.1, -rc.2, -alpha
+        if (preg_match('/(\d+\.\d+\.\d+(?:-[a-z]+(?:\.\d+)?)?)/', strtolower($tag), $m)) {
             return $m[1];
         }
         return ltrim($tag, 'vV');
