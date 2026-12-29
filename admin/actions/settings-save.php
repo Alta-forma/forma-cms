@@ -65,11 +65,19 @@ if ($section === 'site') {
         'sitemap_include_posts', 'sitemap_include_podcast', 'sitemap_include_images',
         'llms_auto', 'llms_enabled',
         'title_suffix', 'json_ld_website',
-        'analytics_enabled',
-        'ga4_enabled', 'plausible_enabled', 'fathom_enabled',
-        'umami_enabled', 'cloudflare_enabled', 'custom_analytics_enabled',
     ] as $k) {
         $current[$k] = !empty($_POST[$k]);
+    }
+    // Only touch analytics toggles when the SEO form actually included that card.
+    // Otherwise a partial POST would turn every provider off.
+    if (!empty($_POST['analytics_form'])) {
+        foreach ([
+            'analytics_enabled',
+            'ga4_enabled', 'plausible_enabled', 'fathom_enabled',
+            'umami_enabled', 'cloudflare_enabled', 'custom_analytics_enabled',
+        ] as $k) {
+            $current[$k] = !empty($_POST[$k]);
+        }
     }
     // Analytics provider IDs (text fields)
     foreach ([
