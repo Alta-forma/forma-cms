@@ -272,6 +272,23 @@ class Database {
             'review_url'               => '',
             'maps_embed_url'           => '',
             'noindex_paths'            => '/admin,/api,/old',
+            // Built-in first-party analytics
+            'analytics_enabled'        => false,
+            // Third-party analytics providers
+            'ga4_enabled'              => false,
+            'ga4_id'                   => '',
+            'plausible_enabled'        => false,
+            'plausible_domain'         => '',
+            'plausible_script_url'     => '',
+            'fathom_enabled'           => false,
+            'fathom_id'                => '',
+            'umami_enabled'            => false,
+            'umami_script_url'         => '',
+            'umami_website_id'         => '',
+            'cloudflare_enabled'       => false,
+            'cloudflare_token'         => '',
+            'custom_analytics_enabled' => false,
+            'custom_analytics_snippet' => '',
         ],
     ];
 
@@ -295,7 +312,7 @@ class Database {
     }
 
     /** Bump when seedSystemContent()/DEFAULT_SETTINGS gain rows without a FORMA_SCHEMA_VERSION change. */
-    private const SEED_REVISION = 1;
+    private const SEED_REVISION = 2;
 
     private static function schemaStamp(): int {
         $schema = defined('FORMA_SCHEMA_VERSION') ? (int)FORMA_SCHEMA_VERSION : 1;
@@ -664,6 +681,9 @@ HTML;
             );
             if (class_exists('AgentOAuth')) {
                 AgentOAuth::prune();
+            }
+            if (class_exists('Analytics')) {
+                Analytics::rollup(7);
             }
         } catch (Throwable $e) {
             error_log('Forma housekeeping: ' . $e->getMessage());

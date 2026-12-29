@@ -2598,6 +2598,36 @@ select {
 }
 
 /* ==========================================================================
+   17b. ANALYTICS (Settings → SEO)
+   ========================================================================== */
+.analytics-range { display: inline-flex; gap: 2px; background: rgba(0,0,0,.25); border: 1px solid var(--border); border-radius: 999px; padding: 3px; }
+.analytics-range-btn { padding: 5px 10px; background: transparent; color: var(--text-muted); border-radius: 999px; font-size: .8rem; text-decoration: none; }
+.analytics-range-btn.is-active, .analytics-range-btn:hover { color: #121212; background: var(--primary); }
+.analytics-summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+@media (max-width: 600px) { .analytics-summary-grid { grid-template-columns: 1fr; } }
+.analytics-stat { padding: .8rem; background: var(--bg-end); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+.analytics-stat-value { display: block; font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+.analytics-stat-label { font-size: .7rem; color: var(--text-muted); text-transform: uppercase; }
+.analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 800px) { .analytics-grid { grid-template-columns: 1fr; } }
+.analytics-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.analytics-table th { text-align: left; padding: .4rem .5rem; color: var(--text-muted); font-weight: 500; font-size: .72rem; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+.analytics-table td { padding: .45rem .5rem; border-bottom: 1px solid rgba(255,255,255,.05); }
+.analytics-table tr:last-child td { border-bottom: none; }
+.analytics-table code { background: rgba(0,0,0,.2); padding: .1rem .3rem; border-radius: 3px; font-size: .82em; }
+.analytics-num { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.analytics-provider { padding: .7rem 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+.analytics-provider:first-of-type { padding-top: 0; }
+.analytics-provider:last-of-type { border-bottom: none; padding-bottom: 0; }
+.analytics-provider-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.analytics-provider-info { flex: 1; }
+.analytics-provider-info strong { font-size: .9rem; }
+.analytics-provider-info .hint { margin-top: .1rem; }
+.analytics-provider-fields { margin-top: .7rem; padding: .7rem .85rem; background: rgba(0,0,0,.15); border-radius: 6px; }
+.analytics-provider-fields .form-group { margin-bottom: .7rem; }
+.analytics-provider-fields .form-group:last-child { margin-bottom: 0; }
+
+/* ==========================================================================
    18. SAVE TOAST
    The single "Saved" toast in admin/index.php (#fx-toast), shown by
    afterSwap() in admin/js/admin.js. Distinct from the upload toasts

@@ -64,6 +64,23 @@ if ($rel === '/mcp' && !empty($_SERVER['HTTP_ORIGIN'])) {
     }
 }
 
+// Analytics beacon — public, no auth, only accepts same-origin requests.
+// A lightweight POST endpoint for the first-party tracking script.
+if ($rel === '/analytics/beacon' && $method === 'POST') {
+    header('Content-Type: application/json; charset=UTF-8');
+    header('Cache-Control: no-store');
+    if (!Analytics::isEnabled()) {
+        http_response_code(204);
+        exit;
+    }
+    $raw = file_get_contents('php://input') ?: '';
+    $data = json_decode($raw, true) ?: [];
+    $data['user_agent'] = $_SERVER['HTTP_USER_AGENT'] ?? '';
+    Analytics::record($data);
+    http_response_code(204);
+    exit;
+}
+
 $token = Agent::authenticate($rel === '/mcp' ? AgentOAuth::resourceUri() : null);
 $body = [];
 $raw = file_get_contents('php://input') ?: '';
@@ -517,6 +534,14 @@ try {
             Agent::fail(400, 'value must be object');
         }
         $merged = array_merge(Seo::settings(), $value);
+        // Custom analytics HTML is admin-session / settings:write only.
+        $tokenScopes = is_array($token['scopes'] ?? null) ? $token['scopes'] : [];
+        if (!in_array('settings:write', $tokenScopes, true)) {
+            unset($merged['custom_analytics_snippet'], $merged['custom_analytics_enabled']);
+            $existingSeo = Database::get()->getSetting('seo');
+            $merged['custom_analytics_snippet'] = (string)($existingSeo['custom_analytics_snippet'] ?? '');
+            $merged['custom_analytics_enabled'] = !empty($existingSeo['custom_analytics_enabled']);
+        }
         // coerce booleans from JSON
         foreach ([
             'robots_auto','robots_index','robots_follow',
@@ -524,6 +549,8 @@ try {
             'sitemap_include_posts','sitemap_include_podcast','sitemap_include_images',
             'llms_auto','llms_enabled',
             'title_suffix', 'json_ld_website','json_ld_organization',
+            'analytics_enabled', 'ga4_enabled', 'plausible_enabled', 'fathom_enabled',
+            'umami_enabled', 'cloudflare_enabled', 'custom_analytics_enabled',
         ] as $boolKey) {
             if (array_key_exists($boolKey, $value)) {
                 $merged[$boolKey] = filter_var($value[$boolKey], FILTER_VALIDATE_BOOLEAN);

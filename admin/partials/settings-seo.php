@@ -60,7 +60,7 @@ fx_settings_scroll_open();
         <?php echo fx_seo_paste('gbp_url', (string)($s['gbp_url'] ?? ''), 'Maps listing', 'Google Maps → your business → Share → copy link.', 'https://maps.app.goo.gl/…'); ?>
         <?php echo fx_seo_paste('review_url', (string)($s['review_url'] ?? ''), 'Reviews link', 'On the listing: reviews / Share. A share.google or writereview URL.', 'https://share.google/…'); ?>
         <?php echo fx_seo_paste('google_site_verification', (string)($s['google_site_verification'] ?? ''), 'Search Console', 'search.google.com/search-console → Settings → Ownership verification → HTML tag. Paste the whole tag or just the content value.', 'content="…" or the token'); ?>
-        <?php echo fx_seo_paste('google_analytics', (string)($s['google_analytics'] ?? ''), 'Analytics / Tag Manager', 'A G-XXXXXXXX ID or GTM-XXXXXXX. Pasting the install snippet works.', 'G-… or GTM-…'); ?>
+        <?php echo fx_seo_paste('google_analytics', (string)($s['google_analytics'] ?? ''), 'Tag Manager (GTM)', 'GTM-XXXXXXX only. For GA4 and other analytics, use the Analytics section below.', 'GTM-…'); ?>
         <?php echo fx_seo_paste('bing_site_verification', (string)($s['bing_site_verification'] ?? ''), 'Bing (optional)', 'Bing Webmaster → add site → HTML meta tag.', ''); ?>
         <details class="seo-advanced">
             <summary>Optional Place ID / embed</summary>
@@ -279,6 +279,94 @@ fx_settings_scroll_open();
             </div>
         </details>
     </div>
+
+<?php
+$analyticsEnabled = !empty($s['analytics_enabled']);
+$ga4Enabled = !empty($s['ga4_enabled']);
+$plausibleEnabled = !empty($s['plausible_enabled']);
+$fathomEnabled = !empty($s['fathom_enabled']);
+$umamiEnabled = !empty($s['umami_enabled']);
+$cloudflareEnabled = !empty($s['cloudflare_enabled']);
+$customEnabled = !empty($s['custom_analytics_enabled']);
+$anyAnalytics = $analyticsEnabled || $ga4Enabled || $plausibleEnabled || $fathomEnabled || $umamiEnabled || $cloudflareEnabled || $customEnabled;
+?>
+<div class="settings-card <?php echo $anyAnalytics ? 'card-glow-pass' : ''; ?>">
+    <h3><i class="fas fa-chart-line"></i> Visitor analytics</h3>
+    <p class="card-sub">Track visitors with Forma's built-in analytics and/or third-party services.</p>
+    <input type="hidden" name="analytics_form" value="1">
+
+    <div class="analytics-provider">
+        <div class="analytics-provider-head">
+            <div class="analytics-provider-info">
+                <strong>Built-in (Forma)</strong>
+                <span class="hint">No cookies, no IPs, no personal data, first-party only.</span>
+            </div>
+            <?php echo fx_switch('analytics_enabled', $analyticsEnabled, '', ''); ?>
+        </div>
+    </div>
+
+    <div class="analytics-provider">
+        <div class="analytics-provider-head">
+            <div class="analytics-provider-info"><strong>Google Analytics 4</strong></div>
+            <?php echo fx_switch('ga4_enabled', $ga4Enabled, '', ''); ?>
+        </div>
+        <div class="analytics-provider-fields">
+            <div class="form-group"><label>Measurement ID</label><input type="text" name="ga4_id" value="<?php echo h($s['ga4_id'] ?? ''); ?>" placeholder="G-XXXXXXXXXX"></div>
+        </div>
+    </div>
+
+    <div class="analytics-provider">
+        <div class="analytics-provider-head">
+            <div class="analytics-provider-info"><strong>Plausible</strong></div>
+            <?php echo fx_switch('plausible_enabled', $plausibleEnabled, '', ''); ?>
+        </div>
+        <div class="analytics-provider-fields">
+            <div class="form-group"><label>Domain</label><input type="text" name="plausible_domain" value="<?php echo h($s['plausible_domain'] ?? ''); ?>" placeholder="your-site.com"></div>
+            <div class="form-group"><label>Script URL (optional)</label><input type="text" name="plausible_script_url" value="<?php echo h($s['plausible_script_url'] ?? ''); ?>" placeholder="https://plausible.io/js/script.js"></div>
+        </div>
+    </div>
+
+    <div class="analytics-provider">
+        <div class="analytics-provider-head">
+            <div class="analytics-provider-info"><strong>Fathom</strong></div>
+            <?php echo fx_switch('fathom_enabled', $fathomEnabled, '', ''); ?>
+        </div>
+        <div class="analytics-provider-fields">
+            <div class="form-group"><label>Site ID</label><input type="text" name="fathom_id" value="<?php echo h($s['fathom_id'] ?? ''); ?>" placeholder="ABCDEFGH"></div>
+        </div>
+    </div>
+
+    <div class="analytics-provider">
+        <div class="analytics-provider-head">
+            <div class="analytics-provider-info"><strong>Umami</strong></div>
+            <?php echo fx_switch('umami_enabled', $umamiEnabled, '', ''); ?>
+        </div>
+        <div class="analytics-provider-fields">
+            <div class="form-group"><label>Script URL</label><input type="text" name="umami_script_url" value="<?php echo h($s['umami_script_url'] ?? ''); ?>" placeholder="https://your-umami.com/script.js"></div>
+            <div class="form-group"><label>Website ID</label><input type="text" name="umami_website_id" value="<?php echo h($s['umami_website_id'] ?? ''); ?>" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></div>
+        </div>
+    </div>
+
+    <div class="analytics-provider">
+        <div class="analytics-provider-head">
+            <div class="analytics-provider-info"><strong>Cloudflare</strong></div>
+            <?php echo fx_switch('cloudflare_enabled', $cloudflareEnabled, '', ''); ?>
+        </div>
+        <div class="analytics-provider-fields">
+            <div class="form-group"><label>Beacon Token</label><input type="text" name="cloudflare_token" value="<?php echo h($s['cloudflare_token'] ?? ''); ?>" placeholder="32-character token"></div>
+        </div>
+    </div>
+
+    <div class="analytics-provider">
+        <div class="analytics-provider-head">
+            <div class="analytics-provider-info"><strong>Custom snippet</strong><span class="hint">GTM, Matomo, Clarity, etc. Admin-only.</span></div>
+            <?php echo fx_switch('custom_analytics_enabled', $customEnabled, '', ''); ?>
+        </div>
+        <div class="analytics-provider-fields">
+            <div class="form-group"><textarea name="custom_analytics_snippet" rows="4" class="mono" spellcheck="false" placeholder="<script>...</script>"><?php echo h($s['custom_analytics_snippet'] ?? ''); ?></textarea><span class="hint">Raw HTML in &lt;head&gt;. Only admins can edit this.</span></div>
+        </div>
+    </div>
+</div>
 </form>
 
 <div class="settings-card" id="seo-redirects">
@@ -344,6 +432,77 @@ fx_settings_scroll_open();
     <p class="hint" style="margin-top:1rem">No redirects yet.</p>
     <?php endif; ?>
 </div>
+
+<?php if ($analyticsEnabled): Analytics::ensureTable();
+$range = $_GET['analytics_range'] ?? '7d';
+$now = time();
+$startTs = match($range) { '24h' => $now - 86400, '30d' => $now - 30*86400, default => $now - 7*86400 };
+$summary = Analytics::getSummary($startTs, $now);
+$topPages = Analytics::getTopPages($startTs, $now, 10);
+$topSources = Analytics::getTopSources($startTs, $now, 10);
+$campaigns = Analytics::getUtmCampaigns($startTs, $now, 10);
+$filterPage = $_GET['analytics_page'] ?? '';
+$pageSourceData = $filterPage !== '' ? Analytics::getSourcesForPage($filterPage, $startTs, $now, 10) : null;
+?>
+<div class="settings-card" id="analytics-report">
+    <h3><i class="fas fa-chart-bar"></i> Analytics report</h3>
+    <div class="analytics-range" style="margin-bottom:1rem">
+        <?php foreach (['24h' => '24h', '7d' => '7 days', '30d' => '30 days'] as $k => $l): ?>
+        <a href="?section=settings&sub=seo&analytics_range=<?php echo $k; ?><?php echo $filterPage ? '&analytics_page=' . rawurlencode($filterPage) : ''; ?>#analytics-report" class="analytics-range-btn <?php echo $range === $k ? 'is-active' : ''; ?>"><?php echo $l; ?></a>
+        <?php endforeach; ?>
+        <?php if ($filterPage): ?>
+        <span style="margin-left:1rem">Page: <code><?php echo h($filterPage); ?></code> <a href="?section=settings&sub=seo&analytics_range=<?php echo $range; ?>#analytics-report">×</a></span>
+        <?php endif; ?>
+    </div>
+    <div class="analytics-summary-grid">
+        <div class="analytics-stat"><span class="analytics-stat-value"><?php echo number_format($summary['total']); ?></span><span class="analytics-stat-label">Pageviews</span></div>
+        <div class="analytics-stat"><span class="analytics-stat-value"><?php echo count($topPages); ?></span><span class="analytics-stat-label">Pages</span></div>
+        <div class="analytics-stat"><span class="analytics-stat-value"><?php echo count($topSources); ?></span><span class="analytics-stat-label">Sources</span></div>
+    </div>
+    <div class="analytics-grid" style="margin-top:1rem">
+        <div>
+            <strong>Top pages</strong>
+            <?php if ($topPages): ?>
+            <table class="analytics-table"><tbody>
+            <?php foreach ($topPages as $p): ?>
+            <tr><td><a href="?section=settings&sub=seo&analytics_range=<?php echo $range; ?>&analytics_page=<?php echo rawurlencode($p['path']); ?>#analytics-report"><code><?php echo h($p['path']); ?></code></a><?php if ($p['is_form']): ?> <i class="fas fa-donate" title="Form page"></i><?php endif; ?></td><td class="analytics-num"><?php echo number_format($p['views']); ?></td></tr>
+            <?php endforeach; ?>
+            </tbody></table>
+            <?php else: ?><p class="hint">No data yet.</p><?php endif; ?>
+        </div>
+        <div>
+            <strong>Top sources</strong>
+            <?php if ($topSources): ?>
+            <table class="analytics-table"><tbody>
+            <?php foreach ($topSources as $src): ?>
+            <tr><td><?php echo $src['src'] === 'direct' ? '<span class="hint">Direct</span>' : '<code>' . h($src['src']) . '</code>'; ?></td><td class="analytics-num"><?php echo number_format($src['views']); ?></td></tr>
+            <?php endforeach; ?>
+            </tbody></table>
+            <?php else: ?><p class="hint">No data yet.</p><?php endif; ?>
+        </div>
+    </div>
+    <?php if ($campaigns): ?>
+    <div style="margin-top:1rem"><strong>UTM campaigns</strong>
+    <table class="analytics-table"><thead><tr><th>Source</th><th>Medium</th><th>Campaign</th><th>Views</th></tr></thead><tbody>
+    <?php foreach ($campaigns as $c): ?>
+    <tr><td><code><?php echo h($c['utm_source'] ?: '—'); ?></code></td><td><code><?php echo h($c['utm_medium'] ?: '—'); ?></code></td><td><code><?php echo h($c['utm_campaign'] ?: '—'); ?></code></td><td class="analytics-num"><?php echo number_format($c['views']); ?></td></tr>
+    <?php endforeach; ?>
+    </tbody></table></div>
+    <?php endif; ?>
+    <?php if ($pageSourceData !== null): ?>
+    <div style="margin-top:1rem"><strong>Sources for <?php echo h($filterPage); ?></strong>
+    <?php if ($pageSourceData): ?>
+    <table class="analytics-table"><thead><tr><th>Source</th><th>UTM</th><th>Views</th></tr></thead><tbody>
+    <?php foreach ($pageSourceData as $src): ?>
+    <tr><td><?php echo $src['source'] === 'direct' ? '<span class="hint">Direct</span>' : '<code>' . h($src['source']) . '</code>'; ?></td><td><?php echo $src['utm_source'] ? '<code>' . h($src['utm_source']) . ($src['utm_medium'] ? '/' . h($src['utm_medium']) : '') . ($src['utm_campaign'] ? '/' . h($src['utm_campaign']) : '') . '</code>' : '—'; ?></td><td class="analytics-num"><?php echo number_format($src['views']); ?></td></tr>
+    <?php endforeach; ?>
+    </tbody></table>
+    <?php else: ?><p class="hint">No visits to this page in this period.</p><?php endif; ?>
+    </div>
+    <?php endif; ?>
+    <p class="hint" style="margin-top:1rem">No cookies, no IPs, first-party only. Detailed data kept 7 days, then rolled up. Forma cannot track third-party form submissions (Bloomerang, etc.) due to browser security — use the provider's reporting for donation completions.</p>
+</div>
+<?php endif; ?>
 
 <div class="settings-card">
     <h3><i class="fas fa-file-alt"></i> Per page / post</h3>
