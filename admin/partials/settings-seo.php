@@ -60,7 +60,7 @@ fx_settings_scroll_open();
         <?php echo fx_seo_paste('gbp_url', (string)($s['gbp_url'] ?? ''), 'Maps listing', 'Google Maps → your business → Share → copy link.', 'https://maps.app.goo.gl/…'); ?>
         <?php echo fx_seo_paste('review_url', (string)($s['review_url'] ?? ''), 'Reviews link', 'On the listing: reviews / Share. A share.google or writereview URL.', 'https://share.google/…'); ?>
         <?php echo fx_seo_paste('google_site_verification', (string)($s['google_site_verification'] ?? ''), 'Search Console', 'search.google.com/search-console → Settings → Ownership verification → HTML tag. Paste the whole tag or just the content value.', 'content="…" or the token'); ?>
-        <?php echo fx_seo_paste('google_analytics', (string)($s['google_analytics'] ?? ''), 'Analytics / Tag Manager', 'A G-XXXXXXXX ID or GTM-XXXXXXX. Pasting the install snippet works.', 'G-… or GTM-…'); ?>
+        <?php echo fx_seo_paste('google_analytics', (string)($s['google_analytics'] ?? ''), 'Tag Manager (GTM)', 'GTM-XXXXXXX only. For GA4 and other analytics, use the Analytics section below.', 'GTM-…'); ?>
         <?php echo fx_seo_paste('bing_site_verification', (string)($s['bing_site_verification'] ?? ''), 'Bing (optional)', 'Bing Webmaster → add site → HTML meta tag.', ''); ?>
         <details class="seo-advanced">
             <summary>Optional Place ID / embed</summary>
@@ -343,6 +343,163 @@ fx_settings_scroll_open();
     <?php else: ?>
     <p class="hint" style="margin-top:1rem">No redirects yet.</p>
     <?php endif; ?>
+</div>
+
+<?php
+$analyticsEnabled = !empty($s['analytics_enabled']);
+$ga4Enabled = !empty($s['ga4_enabled']);
+$plausibleEnabled = !empty($s['plausible_enabled']);
+$fathomEnabled = !empty($s['fathom_enabled']);
+$umamiEnabled = !empty($s['umami_enabled']);
+$cloudflareEnabled = !empty($s['cloudflare_enabled']);
+$customEnabled = !empty($s['custom_analytics_enabled']);
+$anyAnalytics = $analyticsEnabled || $ga4Enabled || $plausibleEnabled || $fathomEnabled || $umamiEnabled || $cloudflareEnabled || $customEnabled;
+?>
+<div class="settings-card <?php echo $anyAnalytics ? 'card-glow-pass' : ''; ?>">
+    <h3><i class="fas fa-chart-line"></i> Visitor analytics</h3>
+    <p class="card-sub">Track visitors with Forma's built-in analytics and/or third-party services. Each is independently toggleable.</p>
+
+    <div class="analytics-provider">
+        <div class="analytics-provider-head">
+            <div class="analytics-provider-info">
+                <strong>Built-in (Forma)</strong>
+                <span class="hint">Privacy-friendly, first-party. No cookies, no personal data, no external requests.</span>
+            </div>
+            <?php echo fx_switch('analytics_enabled', $analyticsEnabled, '', ''); ?>
+        </div>
+        <?php if ($analyticsEnabled): ?>
+        <div class="analytics-provider-extra">
+            <a class="standard-btn" href="index.php?section=settings&sub=analytics"
+               hx-get="partials/settings-analytics.php" hx-target="#settings-panel" hx-push-url="index.php?section=settings&sub=analytics">
+                <i class="small fas fa-chart-bar"></i> View analytics report
+            </a>
+        </div>
+        <?php endif; ?>
+    </div>
+
+    <div class="analytics-provider">
+        <div class="analytics-provider-head">
+            <div class="analytics-provider-info">
+                <strong>Google Analytics 4</strong>
+                <span class="hint">Measurement ID from GA4 property settings.</span>
+            </div>
+            <?php echo fx_switch('ga4_enabled', $ga4Enabled, '', ''); ?>
+        </div>
+        <?php if ($ga4Enabled): ?>
+        <div class="analytics-provider-fields">
+            <div class="form-group">
+                <label>Measurement ID</label>
+                <input type="text" name="ga4_id" value="<?php echo h($s['ga4_id'] ?? ''); ?>" placeholder="G-XXXXXXXXXX" autocomplete="off">
+                <span class="hint">Find it in GA4 → Admin → Data Streams → your stream.</span>
+            </div>
+        </div>
+        <?php endif; ?>
+    </div>
+
+    <div class="analytics-provider">
+        <div class="analytics-provider-head">
+            <div class="analytics-provider-info">
+                <strong>Plausible</strong>
+                <span class="hint">Privacy-focused, cookie-free analytics.</span>
+            </div>
+            <?php echo fx_switch('plausible_enabled', $plausibleEnabled, '', ''); ?>
+        </div>
+        <?php if ($plausibleEnabled): ?>
+        <div class="analytics-provider-fields">
+            <div class="form-group">
+                <label>Domain</label>
+                <input type="text" name="plausible_domain" value="<?php echo h($s['plausible_domain'] ?? ''); ?>" placeholder="your-site.com" autocomplete="off">
+                <span class="hint">The domain you registered in Plausible.</span>
+            </div>
+            <div class="form-group">
+                <label>Script URL (optional)</label>
+                <input type="text" name="plausible_script_url" value="<?php echo h($s['plausible_script_url'] ?? ''); ?>" placeholder="https://plausible.io/js/script.js" autocomplete="off">
+                <span class="hint">Leave blank for the default, or enter your self-hosted/proxied URL.</span>
+            </div>
+        </div>
+        <?php endif; ?>
+    </div>
+
+    <div class="analytics-provider">
+        <div class="analytics-provider-head">
+            <div class="analytics-provider-info">
+                <strong>Fathom</strong>
+                <span class="hint">Simple, privacy-first analytics.</span>
+            </div>
+            <?php echo fx_switch('fathom_enabled', $fathomEnabled, '', ''); ?>
+        </div>
+        <?php if ($fathomEnabled): ?>
+        <div class="analytics-provider-fields">
+            <div class="form-group">
+                <label>Site ID</label>
+                <input type="text" name="fathom_id" value="<?php echo h($s['fathom_id'] ?? ''); ?>" placeholder="ABCDEFGH" autocomplete="off">
+                <span class="hint">8-letter site ID from your Fathom dashboard.</span>
+            </div>
+        </div>
+        <?php endif; ?>
+    </div>
+
+    <div class="analytics-provider">
+        <div class="analytics-provider-head">
+            <div class="analytics-provider-info">
+                <strong>Umami</strong>
+                <span class="hint">Open-source, self-hosted analytics.</span>
+            </div>
+            <?php echo fx_switch('umami_enabled', $umamiEnabled, '', ''); ?>
+        </div>
+        <?php if ($umamiEnabled): ?>
+        <div class="analytics-provider-fields">
+            <div class="form-group">
+                <label>Script URL</label>
+                <input type="text" name="umami_script_url" value="<?php echo h($s['umami_script_url'] ?? ''); ?>" placeholder="https://your-umami.com/script.js" autocomplete="off">
+                <span class="hint">Your Umami instance's tracking script URL.</span>
+            </div>
+            <div class="form-group">
+                <label>Website ID</label>
+                <input type="text" name="umami_website_id" value="<?php echo h($s['umami_website_id'] ?? ''); ?>" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off">
+                <span class="hint">UUID from Umami → Settings → Websites.</span>
+            </div>
+        </div>
+        <?php endif; ?>
+    </div>
+
+    <div class="analytics-provider">
+        <div class="analytics-provider-head">
+            <div class="analytics-provider-info">
+                <strong>Cloudflare Web Analytics</strong>
+                <span class="hint">Free, privacy-first analytics from Cloudflare.</span>
+            </div>
+            <?php echo fx_switch('cloudflare_enabled', $cloudflareEnabled, '', ''); ?>
+        </div>
+        <?php if ($cloudflareEnabled): ?>
+        <div class="analytics-provider-fields">
+            <div class="form-group">
+                <label>Beacon Token</label>
+                <input type="text" name="cloudflare_token" value="<?php echo h($s['cloudflare_token'] ?? ''); ?>" placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off">
+                <span class="hint">32-character token from Cloudflare → Web Analytics → your site.</span>
+            </div>
+        </div>
+        <?php endif; ?>
+    </div>
+
+    <div class="analytics-provider">
+        <div class="analytics-provider-head">
+            <div class="analytics-provider-info">
+                <strong>Custom snippet</strong>
+                <span class="hint">GTM, Matomo, Clarity, Meta Pixel, or any other tracking code.</span>
+            </div>
+            <?php echo fx_switch('custom_analytics_enabled', $customEnabled, '', ''); ?>
+        </div>
+        <?php if ($customEnabled): ?>
+        <div class="analytics-provider-fields">
+            <div class="form-group">
+                <label>HTML snippet</label>
+                <textarea name="custom_analytics_snippet" rows="5" class="mono" spellcheck="false" placeholder="<script>...</script>"><?php echo h($s['custom_analytics_snippet'] ?? ''); ?></textarea>
+                <span class="hint">Raw HTML injected into <code>&lt;head&gt;</code>. Admin-only — be careful with untrusted code.</span>
+            </div>
+        </div>
+        <?php endif; ?>
+    </div>
 </div>
 
 <div class="settings-card">

@@ -15,6 +15,7 @@ if (isset($aliases[$sub])) {
 $subs = [
     'general' => ['General', 'cog'],
     'seo'     => ['SEO', 'search'],
+    'analytics' => ['Analytics', 'chart-line'],
     'blog'    => ['Blog', 'blog'],
 ];
 if ($podcastLicensed) {

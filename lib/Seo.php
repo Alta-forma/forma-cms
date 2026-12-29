@@ -65,6 +65,23 @@ class Seo {
             'review_url'              => '',
             'maps_embed_url'          => '',
             'noindex_paths'           => '/admin,/api,/old',
+            // Built-in first-party analytics
+            'analytics_enabled'       => false,
+            // Third-party analytics providers
+            'ga4_enabled'             => false,
+            'ga4_id'                  => '',
+            'plausible_enabled'       => false,
+            'plausible_domain'        => '',
+            'plausible_script_url'    => '',
+            'fathom_enabled'          => false,
+            'fathom_id'               => '',
+            'umami_enabled'           => false,
+            'umami_script_url'        => '',
+            'umami_website_id'        => '',
+            'cloudflare_enabled'      => false,
+            'cloudflare_token'        => '',
+            'custom_analytics_enabled'=> false,
+            'custom_analytics_snippet'=> '',
         ];
     }
 
@@ -126,6 +143,10 @@ class Seo {
         return $raw;
     }
 
+    /**
+     * Legacy google_analytics field: now GTM-only. GA4 moved to Analytics section.
+     * For backward compatibility, also handles G- IDs if the new ga4_enabled is off.
+     */
     public static function analyticsHeadHtml(array $seo): string {
         $id = self::parseAnalyticsId((string)($seo['google_analytics'] ?? ''));
         if ($id === '') {
@@ -135,8 +156,16 @@ class Seo {
         if (str_starts_with($id, 'GTM-')) {
             return '<script data-fx-analytics="gtm">(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({\'gtm.start\':Date.now(),event:\'gtm.js\'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!=\'dataLayer\'?\'&l=\'+l:\'\';j.async=true;j.src=\'https://www.googletagmanager.com/gtm.js?id=\'+i+dl;f.parentNode.insertBefore(j,f);})(window,document,\'script\',\'dataLayer\',\'' . $esc . '\');</script>';
         }
-        return '<script async src="https://www.googletagmanager.com/gtag/js?id=' . $esc . '" data-fx-analytics="ga4"></script>' . "\n"
-            . '<script data-fx-analytics="ga4">window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag(\'js\',new Date());gtag(\'config\',\'' . $esc . '\');</script>';
+        // GA4 (G-xxx) is now handled in the Analytics section. Only emit here
+        // for backward compatibility if the new ga4_enabled toggle is off.
+        if (str_starts_with($id, 'G-') && !empty($seo['ga4_enabled'])) {
+            return '';
+        }
+        if (str_starts_with($id, 'G-') || str_starts_with($id, 'UA-')) {
+            return '<script async src="https://www.googletagmanager.com/gtag/js?id=' . $esc . '" data-fx-analytics="ga4"></script>' . "\n"
+                . '<script data-fx-analytics="ga4">window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag(\'js\',new Date());gtag(\'config\',\'' . $esc . '\');</script>';
+        }
+        return '';
     }
 
     public static function settings(): array {
@@ -573,6 +602,13 @@ class Seo {
         $analytics = self::analyticsHeadHtml($seo);
         if ($analytics !== '') {
             $tags[] = $analytics;
+        }
+
+        if (class_exists('Analytics')) {
+            $allAnalytics = Analytics::allScripts();
+            if ($allAnalytics !== '') {
+                $tags[] = $allAnalytics;
+            }
         }
 
         $ld = self::jsonLd($doc);

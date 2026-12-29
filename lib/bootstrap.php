@@ -29,6 +29,7 @@ require_once ROOT_DIR . '/lib/Importer.php';
 require_once ROOT_DIR . '/lib/SitePackage.php';
 require_once ROOT_DIR . '/lib/Updater.php';
 require_once ROOT_DIR . '/lib/SiteIdentity.php';
+require_once ROOT_DIR . '/lib/Analytics.php';
 
 try {
     SiteIdentity::sendHeaders();

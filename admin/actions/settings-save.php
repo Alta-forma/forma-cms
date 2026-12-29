@@ -65,8 +65,25 @@ if ($section === 'site') {
         'sitemap_include_posts', 'sitemap_include_podcast', 'sitemap_include_images',
         'llms_auto', 'llms_enabled',
         'title_suffix', 'json_ld_website',
+        'analytics_enabled',
+        'ga4_enabled', 'plausible_enabled', 'fathom_enabled',
+        'umami_enabled', 'cloudflare_enabled', 'custom_analytics_enabled',
     ] as $k) {
         $current[$k] = !empty($_POST[$k]);
+    }
+    // Analytics provider IDs (text fields)
+    foreach ([
+        'ga4_id', 'plausible_domain', 'plausible_script_url',
+        'fathom_id', 'umami_script_url', 'umami_website_id',
+        'cloudflare_token',
+    ] as $k) {
+        if (isset($_POST[$k])) {
+            $current[$k] = trim((string)$_POST[$k]);
+        }
+    }
+    // Custom analytics snippet (raw HTML, admin-only)
+    if (isset($_POST['custom_analytics_snippet'])) {
+        $current['custom_analytics_snippet'] = (string)$_POST['custom_analytics_snippet'];
     }
     // Keep legacy flag in sync for older code paths
     $current['json_ld_organization'] = in_array($current['schema_type'] ?? '', ['organization', 'local_business', 'person'], true);

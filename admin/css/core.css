@@ -2598,6 +2598,321 @@ select {
 }
 
 /* ==========================================================================
+   17b. ANALYTICS REPORT
+   Settings → SEO → Analytics report (admin/partials/settings-analytics.php)
+   ========================================================================== */
+.analytics-controls {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+}
+.analytics-range {
+    display: inline-flex;
+    gap: 2px;
+    background: rgba(0, 0, 0, .25);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px;
+}
+.analytics-range-btn {
+    padding: 6px 12px;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: .82rem;
+    text-decoration: none;
+    transition: background .15s, color .15s;
+}
+.analytics-range-btn.is-active,
+.analytics-range-btn:hover {
+    color: #121212;
+    background: var(--primary);
+}
+.analytics-filter-active {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .4rem .75rem;
+    background: rgba(252, 190, 52, .1);
+    border: 1px solid rgba(252, 190, 52, .3);
+    border-radius: 6px;
+    font-size: .82rem;
+}
+.analytics-filter-active code {
+    background: rgba(0,0,0,.2);
+    padding: .1rem .35rem;
+    border-radius: 4px;
+}
+.analytics-clear-filter {
+    color: var(--text-muted);
+    text-decoration: none;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+.analytics-clear-filter:hover {
+    color: var(--fail);
+    background: rgba(248, 113, 113, .1);
+}
+
+.analytics-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: .75rem;
+    margin-bottom: 1.25rem;
+}
+@media (max-width: 800px) {
+    .analytics-summary-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 480px) {
+    .analytics-summary-grid { grid-template-columns: 1fr; }
+}
+.analytics-stat {
+    padding: 1rem 1.1rem;
+    background: var(--bg-end);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    text-align: center;
+}
+.analytics-stat-value {
+    display: block;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--primary);
+    line-height: 1.1;
+}
+.analytics-stat-label {
+    display: block;
+    margin-top: .35rem;
+    font-size: .75rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+}
+
+.analytics-chart-card {
+    margin-bottom: 1.25rem;
+}
+.analytics-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 120px;
+    padding-top: .5rem;
+}
+.analytics-chart-bar {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+    height: 100%;
+}
+.analytics-chart-fill {
+    width: 100%;
+    max-width: 32px;
+    background: linear-gradient(to top, var(--primary), var(--primary-end));
+    border-radius: 3px 3px 0 0;
+    min-height: 2px;
+    transition: height .2s ease;
+}
+.analytics-chart-label {
+    font-size: .65rem;
+    color: var(--text-muted);
+    margin-top: .25rem;
+}
+
+.analytics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+}
+@media (max-width: 900px) {
+    .analytics-grid { grid-template-columns: 1fr; }
+}
+
+.analytics-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .88rem;
+}
+.analytics-table th {
+    text-align: left;
+    padding: .5rem .6rem;
+    color: var(--text-muted);
+    font-weight: 500;
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    border-bottom: 1px solid var(--border);
+}
+.analytics-table td {
+    padding: .55rem .6rem;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+    vertical-align: middle;
+}
+.analytics-table tr:last-child td { border-bottom: none; }
+.analytics-table code {
+    background: rgba(0,0,0,.2);
+    padding: .1rem .35rem;
+    border-radius: 4px;
+    font-size: .85em;
+}
+.analytics-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+}
+.analytics-direct {
+    color: var(--text-muted);
+    font-style: italic;
+}
+.analytics-form-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25em;
+    height: 1.25em;
+    margin-left: .35rem;
+    background: rgba(74, 222, 128, .15);
+    border-radius: 4px;
+    color: var(--ok);
+    font-size: .75em;
+    vertical-align: middle;
+}
+.analytics-drill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    color: var(--text-muted);
+    text-decoration: none;
+    border-radius: 4px;
+}
+.analytics-drill:hover {
+    color: var(--primary);
+    background: rgba(252, 190, 52, .1);
+}
+
+.analytics-devices {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+}
+.analytics-device {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .6rem .75rem;
+    background: rgba(0,0,0,.15);
+    border-radius: 6px;
+}
+.analytics-device i {
+    width: 20px;
+    text-align: center;
+    color: var(--primary);
+}
+.analytics-device-label {
+    flex: 1;
+}
+.analytics-device-pct {
+    font-weight: 600;
+    color: var(--text);
+}
+.analytics-device-count {
+    font-size: .82rem;
+    color: var(--text-muted);
+    min-width: 50px;
+    text-align: right;
+}
+
+.analytics-utm-guide {
+    display: flex;
+    flex-direction: column;
+    gap: .65rem;
+}
+.analytics-utm-example {
+    padding: .65rem .85rem;
+    background: rgba(0,0,0,.15);
+    border-radius: 6px;
+    font-size: .85rem;
+}
+.analytics-utm-example strong {
+    display: block;
+    margin-bottom: .3rem;
+    font-size: .78rem;
+    color: var(--text-muted);
+}
+.analytics-utm-example code {
+    display: block;
+    background: rgba(0,0,0,.2);
+    padding: .4rem .6rem;
+    border-radius: 4px;
+    font-size: .82rem;
+    word-break: break-all;
+}
+
+/* Analytics providers (settings-seo.php) */
+.analytics-provider {
+    padding: .85rem 0;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.analytics-provider:first-of-type {
+    padding-top: 0;
+}
+.analytics-provider:last-of-type {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+.analytics-provider-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+.analytics-provider-info {
+    flex: 1;
+    min-width: 0;
+}
+.analytics-provider-info strong {
+    display: block;
+    font-size: .92rem;
+    font-weight: 600;
+}
+.analytics-provider-info .hint {
+    margin-top: .15rem;
+}
+.analytics-provider-fields {
+    margin-top: .85rem;
+    padding: .85rem 1rem;
+    background: rgba(0,0,0,.15);
+    border-radius: 8px;
+}
+.analytics-provider-fields .form-group {
+    margin-bottom: .85rem;
+}
+.analytics-provider-fields .form-group:last-child {
+    margin-bottom: 0;
+}
+.analytics-provider-fields label {
+    font-size: .82rem;
+    font-weight: 500;
+}
+.analytics-provider-fields input,
+.analytics-provider-fields textarea {
+    font-size: .9rem;
+}
+.analytics-provider-extra {
+    margin-top: .75rem;
+}
+
+/* ==========================================================================
    18. SAVE TOAST
    The single "Saved" toast in admin/index.php (#fx-toast), shown by
    afterSwap() in admin/js/admin.js. Distinct from the upload toasts

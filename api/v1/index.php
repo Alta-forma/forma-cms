@@ -64,6 +64,23 @@ if ($rel === '/mcp' && !empty($_SERVER['HTTP_ORIGIN'])) {
     }
 }
 
+// Analytics beacon — public, no auth, only accepts same-origin requests.
+// A lightweight POST endpoint for the first-party tracking script.
+if ($rel === '/analytics/beacon' && $method === 'POST') {
+    header('Content-Type: application/json; charset=UTF-8');
+    header('Cache-Control: no-store');
+    if (!Analytics::isEnabled()) {
+        http_response_code(204);
+        exit;
+    }
+    $raw = file_get_contents('php://input') ?: '';
+    $data = json_decode($raw, true) ?: [];
+    $data['user_agent'] = $_SERVER['HTTP_USER_AGENT'] ?? '';
+    Analytics::record($data);
+    http_response_code(204);
+    exit;
+}
+
 $token = Agent::authenticate($rel === '/mcp' ? AgentOAuth::resourceUri() : null);
 $body = [];
 $raw = file_get_contents('php://input') ?: '';
