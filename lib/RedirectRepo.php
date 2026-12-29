@@ -66,6 +66,34 @@ class RedirectRepo {
         return null;
     }
 
+    private static function sanitizeUtm(?string $v): ?string {
+        if ($v === null || trim($v) === '') {
+            return null;
+        }
+        $v = preg_replace('/[^\w\-_.@]/u', '', trim($v));
+        return $v === '' ? null : mb_substr($v, 0, 100);
+    }
+
+    /** Build the final redirect destination with UTM params appended. */
+    public static function buildDestination(array $row): string {
+        $dest = trim((string)($row['to_url'] ?? ''));
+        $params = [];
+        if (!empty($row['utm_source'])) {
+            $params['utm_source'] = $row['utm_source'];
+        }
+        if (!empty($row['utm_medium'])) {
+            $params['utm_medium'] = $row['utm_medium'];
+        }
+        if (!empty($row['utm_campaign'])) {
+            $params['utm_campaign'] = $row['utm_campaign'];
+        }
+        if (!$params) {
+            return $dest;
+        }
+        $sep = str_contains($dest, '?') ? '&' : '?';
+        return $dest . $sep . http_build_query($params);
+    }
+
     public static function save(array $data): array {
         self::ensureTable();
         $id = (int)($data['id'] ?? 0);
@@ -79,6 +107,10 @@ class RedirectRepo {
         // omit it mean "on" — nobody creates a redirect they want disabled by default.
         $enabled = array_key_exists('enabled', $data) ? (!empty($data['enabled']) ? 1 : 0) : 1;
         $note = trim((string)($data['note'] ?? ''));
+        // 0.6.9: Campaign tracking UTM fields
+        $utmSource = self::sanitizeUtm($data['utm_source'] ?? null);
+        $utmMedium = self::sanitizeUtm($data['utm_medium'] ?? null);
+        $utmCampaign = self::sanitizeUtm($data['utm_campaign'] ?? null);
         if ($from === '' || $to === '') {
             throw new InvalidArgumentException('From path and destination are required');
         }
@@ -103,13 +135,13 @@ class RedirectRepo {
         $now = time();
         if ($id > 0) {
             $db->execute(
-                'UPDATE redirects SET from_path=?, to_url=?, status=?, enabled=?, note=?, updated_at=? WHERE id=?',
-                [$from, $to, $status, $enabled, $note, $now, $id]
+                'UPDATE redirects SET from_path=?, to_url=?, status=?, enabled=?, note=?, utm_source=?, utm_medium=?, utm_campaign=?, updated_at=? WHERE id=?',
+                [$from, $to, $status, $enabled, $note, $utmSource, $utmMedium, $utmCampaign, $now, $id]
             );
         } else {
             $db->execute(
-                'INSERT INTO redirects (from_path, to_url, status, enabled, note, created_at, updated_at) VALUES (?,?,?,?,?,?,?)',
-                [$from, $to, $status, $enabled, $note, $now, $now]
+                'INSERT INTO redirects (from_path, to_url, status, enabled, note, utm_source, utm_medium, utm_campaign, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
+                [$from, $to, $status, $enabled, $note, $utmSource, $utmMedium, $utmCampaign, $now, $now]
             );
             $id = (int)$db->pdo()->lastInsertId();
         }

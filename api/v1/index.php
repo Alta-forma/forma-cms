@@ -572,6 +572,22 @@ try {
         ]);
     }
 
+    // GET /api/v1/analytics — visitor analytics report
+    if ($rel === '/analytics' && $method === 'GET') {
+        Agent::requireScope($token, 'content:read');
+        $now = time();
+        $start = !empty($_GET['start'])
+            ? (is_numeric($_GET['start']) ? (int)$_GET['start'] : (strtotime($_GET['start']) ?: $now - 7 * 86400))
+            : $now - 7 * 86400;
+        $end = !empty($_GET['end'])
+            ? (is_numeric($_GET['end']) ? (int)$_GET['end'] : (strtotime($_GET['end']) ?: $now))
+            : $now;
+        $path = isset($_GET['path']) ? '/' . ltrim(trim($_GET['path']), '/') : null;
+        $limit = max(1, min(100, (int)($_GET['limit'] ?? 15)));
+        Agent::audit($token, 'analytics.read', $rel);
+        Agent::json(Analytics::getReport($start, $end, $path, $limit));
+    }
+
     // Redirects CRUD
     if ($rel === '/redirects' && $method === 'GET') {
         Agent::requireScope($token, 'content:read');

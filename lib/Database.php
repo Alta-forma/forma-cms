@@ -312,7 +312,7 @@ class Database {
     }
 
     /** Bump when seedSystemContent()/DEFAULT_SETTINGS gain rows without a FORMA_SCHEMA_VERSION change. */
-    private const SEED_REVISION = 2;
+    private const SEED_REVISION = 3;
 
     private static function schemaStamp(): int {
         $schema = defined('FORMA_SCHEMA_VERSION') ? (int)FORMA_SCHEMA_VERSION : 1;
@@ -396,6 +396,14 @@ class Database {
                 updated_at INTEGER NOT NULL DEFAULT (strftime(\'%s\',\'now\'))
             )'
         );
+        // 0.6.9: Campaign tracking UTM fields on redirects
+        $redirCols = $this->pdo->query('PRAGMA table_info(redirects)')->fetchAll();
+        $redirNames = array_column($redirCols, 'name');
+        foreach (['utm_source', 'utm_medium', 'utm_campaign'] as $col) {
+            if (!in_array($col, $redirNames, true)) {
+                $this->pdo->exec("ALTER TABLE redirects ADD COLUMN {$col} TEXT");
+            }
+        }
     }
 
     private function seedDefaultAdmin(): void {

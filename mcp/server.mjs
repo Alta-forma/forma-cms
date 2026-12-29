@@ -269,13 +269,26 @@ const tools = [
     inputSchema: { type: "object", properties: {} },
   },
   {
+    name: "formax_get_analytics",
+    description: "Get visitor analytics: totals, top pages, top sources, campaigns. Returns {enabled:false} when built-in analytics is off.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        start: { type: "string", description: "Start date YYYY-MM-DD or Unix timestamp (default: 7 days ago)" },
+        end: { type: "string", description: "End date YYYY-MM-DD or Unix timestamp (default: today)" },
+        path: { type: "string", description: "Optional page path to filter sources (e.g. /give)" },
+        limit: { type: "integer", description: "Max rows per list (default 15, max 100)" },
+      },
+    },
+  },
+  {
     name: "formax_list_redirects",
     description: "List all 301/302 redirects",
     inputSchema: { type: "object", properties: {} },
   },
   {
     name: "formax_save_redirect",
-    description: "Create or update a redirect. Pass id to update an existing one.",
+    description: "Create or update a redirect. Pass id to update an existing one. UTM fields are appended to the destination URL for campaign tracking.",
     inputSchema: {
       type: "object",
       properties: {
@@ -285,6 +298,9 @@ const tools = [
         status: { type: "number", description: "301, 302, 307, or 308 (default 301)" },
         enabled: { type: "boolean" },
         note: { type: "string" },
+        utm_source: { type: "string", description: "UTM source param appended to destination" },
+        utm_medium: { type: "string", description: "UTM medium param appended to destination" },
+        utm_campaign: { type: "string", description: "UTM campaign param appended to destination" },
       },
       required: ["from_path", "to_url"],
     },
@@ -526,6 +542,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     case "formax_update_seo":
       result = await api("PUT", "/seo", a);
       break;
+    case "formax_get_analytics": {
+      const params = new URLSearchParams();
+      if (a.start) params.set("start", a.start);
+      if (a.end) params.set("end", a.end);
+      if (a.path) params.set("path", a.path);
+      if (a.limit) params.set("limit", String(a.limit));
+      const qs = params.toString();
+      result = await api("GET", `/analytics${qs ? "?" + qs : ""}`);
+      break;
+    }
     case "formax_list_redirects":
       result = await api("GET", "/redirects");
       break;

@@ -97,7 +97,7 @@ try {
     if (!str_starts_with($path, '/admin') && !str_starts_with($path, '/api/')) {
         $redir = RedirectRepo::match($path === '' ? '/' : $path);
         if ($redir) {
-            $dest = trim((string)$redir['to_url']);
+            $dest = RedirectRepo::buildDestination($redir);
             if ($dest !== '' && !preg_match('#^https?://#i', $dest)) {
                 $dest = Seo::absoluteUrl($dest);
             }

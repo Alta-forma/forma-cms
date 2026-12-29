@@ -214,6 +214,36 @@ class Analytics {
         return array_slice($c, 0, $limit);
     }
 
+    /**
+     * Comprehensive report for the API/MCP analytics endpoint.
+     * @param int $start Unix timestamp
+     * @param int $end Unix timestamp
+     * @param string|null $path Filter to this page
+     * @param int $limit Max rows per list
+     */
+    public static function getReport(int $start, int $end, ?string $path = null, int $limit = 15): array {
+        if (!self::isEnabled()) {
+            return ['enabled' => false];
+        }
+        self::ensureTable();
+        $limit = max(1, min(100, $limit));
+        $report = [
+            'enabled' => true,
+            'range' => [
+                'start' => date('Y-m-d', $start),
+                'end' => date('Y-m-d', $end),
+            ],
+            'summary' => self::getSummary($start, $end),
+            'top_pages' => self::getTopPages($start, $end, $limit),
+            'top_sources' => self::getTopSources($start, $end, $limit),
+            'campaigns' => self::getUtmCampaigns($start, $end, $limit),
+        ];
+        if ($path !== null) {
+            $report['page_sources'] = self::getSourcesForPage($path, $start, $end, $limit);
+        }
+        return $report;
+    }
+
     // =========================================================================
     // Built-in tracking script
     // =========================================================================

@@ -401,7 +401,25 @@ $anyAnalytics = $analyticsEnabled || $ga4Enabled || $plausibleEnabled || $fathom
                 <input type="text" name="note" placeholder="Optional">
             </div>
         </div>
-        <div class="card-actions" style="border-top:none;padding-top:0">
+        <details class="redirect-utm-toggle" style="margin-top:.75rem">
+            <summary style="cursor:pointer;font-size:.9rem;color:var(--muted)">Campaign tracking (UTM)</summary>
+            <div class="form-row" style="margin-top:.5rem">
+                <div class="form-group">
+                    <label>Source</label>
+                    <input type="text" name="utm_source" placeholder="e.g. mailer, qr, email">
+                </div>
+                <div class="form-group">
+                    <label>Medium</label>
+                    <input type="text" name="utm_medium" placeholder="e.g. print, email, social">
+                </div>
+                <div class="form-group">
+                    <label>Campaign</label>
+                    <input type="text" name="utm_campaign" placeholder="e.g. spring2027">
+                </div>
+            </div>
+            <span class="hint">These are appended to the destination URL as query params.</span>
+        </details>
+        <div class="card-actions" style="border-top:none;padding-top:.75rem">
             <button type="submit" class="standard-btn"><i class="small fas fa-plus"></i> Add redirect</button>
         </div>
     </form>
@@ -410,9 +428,15 @@ $anyAnalytics = $analyticsEnabled || $ga4Enabled || $plausibleEnabled || $fathom
         <thead><tr><th>From</th><th>To</th><th>Code</th><th></th></tr></thead>
         <tbody>
         <?php foreach ($redirects as $r): ?>
+            <?php $hasUtm = !empty($r['utm_source']) || !empty($r['utm_medium']) || !empty($r['utm_campaign']); ?>
             <tr class="<?php echo empty($r['enabled']) ? 'revoked' : ''; ?>">
                 <td><code><?php echo h($r['from_path']); ?></code></td>
-                <td style="word-break:break-all"><?php echo h($r['to_url']); ?></td>
+                <td style="word-break:break-all">
+                    <?php echo h($r['to_url']); ?>
+                    <?php if ($hasUtm): ?>
+                    <br><small class="hint">UTM: <?php echo h(implode('/', array_filter([$r['utm_source'] ?? '', $r['utm_medium'] ?? '', $r['utm_campaign'] ?? '']))); ?></small>
+                    <?php endif; ?>
+                </td>
                 <td><?php echo (int)$r['status']; ?></td>
                 <td>
                     <button type="button" class="delete-btn" style="min-width:auto;padding:4px 8px"

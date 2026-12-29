@@ -140,6 +140,12 @@ class AgentMcp {
             self::tool('formax_update_seo', 'Update sitewide SEO and rebuild cached public pages. Prefer per-page seo{} when only one document changes.', [
                 'value' => ['type' => 'object', 'additionalProperties' => true],
             ], 'site:write', false, ['value']),
+            self::tool('formax_get_analytics', 'Get visitor analytics: totals, top pages, top sources, campaigns. Returns {enabled:false} when built-in analytics is off.', [
+                'start' => ['type' => 'string', 'description' => 'Start date YYYY-MM-DD or Unix timestamp (default: 7 days ago)'],
+                'end' => ['type' => 'string', 'description' => 'End date YYYY-MM-DD or Unix timestamp (default: today)'],
+                'path' => ['type' => 'string', 'description' => 'Optional page path to filter sources (e.g. /give)'],
+                'limit' => ['type' => 'integer', 'description' => 'Max rows per list (default 15, max 100)'],
+            ], 'content:read', true),
             self::tool('formax_rollback_status', 'Check whether edits are pending and whether Put it back is available.', [], 'content:read', true),
             self::tool('formax_put_it_back', 'Restore the entire site to the last-known-good point. Use when the human asks to undo or says the edits are wrong.', [], 'rollback:write', false),
             self::tool('formax_this_looks_good', 'Move the rollback point to the current live site. NEVER call unless the human explicitly says the site looks good.', [], 'rollback:write', false),
@@ -198,6 +204,7 @@ class AgentMcp {
                 'redirects' => RedirectRepo::list(),
             ],
             'formax_update_seo' => self::updateSeo($token, (array)$a['value']),
+            'formax_get_analytics' => self::getAnalytics($a),
             'formax_rollback_status' => ['checkpoint' => AgentCheckpoint::status()],
             'formax_put_it_back' => AgentCheckpoint::restore((string)($token['name'] ?? 'Agent')),
             'formax_this_looks_good' => ['success' => true, 'checkpoint' => AgentCheckpoint::accept((string)($token['name'] ?? 'Agent'))],
@@ -272,6 +279,19 @@ class AgentMcp {
             'health' => Seo::healthReport(),
             'checkpoint' => AgentCheckpoint::status(),
         ];
+    }
+
+    private static function getAnalytics(array $a): array {
+        $now = time();
+        $start = !empty($a['start'])
+            ? (is_numeric($a['start']) ? (int)$a['start'] : (strtotime($a['start']) ?: $now - 7 * 86400))
+            : $now - 7 * 86400;
+        $end = !empty($a['end'])
+            ? (is_numeric($a['end']) ? (int)$a['end'] : (strtotime($a['end']) ?: $now))
+            : $now;
+        $path = isset($a['path']) ? '/' . ltrim(trim($a['path']), '/') : null;
+        $limit = max(1, min(100, (int)($a['limit'] ?? 15)));
+        return Analytics::getReport($start, $end, $path, $limit);
     }
 
     private static function getPage(string $filename): array {

@@ -2,6 +2,16 @@
 
 Installs update from [GitHub Releases](https://github.com/Alta-forma/forma-cms/releases) via **Settings → Forma core**. Every entry here is safe to apply to an existing site unless it says otherwise. Add a section at the top with each `version.php` bump (see `docs/RELEASE.md`).
 
+## 0.6.9 — 2026-12-29
+
+### Added
+- **Campaign short links.** Redirects now support `utm_source`, `utm_medium`, `utm_campaign` fields. When set, params are appended to the destination URL. Use for trackable QR codes on print mailers — the short link `/mailer` redirects to `/give?utm_source=mailer&utm_medium=print&utm_campaign=spring2027` and analytics attributes the visit correctly.
+- **Analytics API.** `GET /api/v1/analytics` and MCP tool `formax_get_analytics` return visitor totals, top pages, top sources, and UTM campaigns over a date range. Optionally filter to a specific page to see which sources drove traffic there. Requires `content:read` scope. Returns `{enabled:false}` when built-in analytics is disabled.
+
+### Changed
+- Redirects admin UI shows UTM fields in a collapsible "Campaign tracking" section.
+- Agent docs (`AGENTS.md`, `/api/v1/help`) updated with new features.
+
 ## 0.6.8 — 2026-12-29
 
 ### Added

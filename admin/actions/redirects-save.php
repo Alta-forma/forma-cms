@@ -19,6 +19,9 @@ try {
             'status' => (int)($_POST['status'] ?? 301),
             'enabled' => !empty($_POST['enabled']),
             'note' => $_POST['note'] ?? '',
+            'utm_source' => $_POST['utm_source'] ?? null,
+            'utm_medium' => $_POST['utm_medium'] ?? null,
+            'utm_campaign' => $_POST['utm_campaign'] ?? null,
         ]);
         $message = 'Redirect saved';
     }
